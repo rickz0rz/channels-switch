@@ -37,6 +37,7 @@ void read_config_file(AppConfig& result)
         result.mpv_log_level = json.value("mpv_log_level", "");
         result.hwdec = json.value("hwdec", "");
         result.deinterlace = json.value("deinterlace", "");
+        result.audio_channels = json.value("audio_channels", "");
     } catch (const std::exception& error) {
         brls::Logger::error("Cannot read {}: {}", result.config_path, error.what());
     }

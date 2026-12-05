@@ -90,6 +90,7 @@ Only `server_url` is necessary. The other values are optional:
 | `log_file` | Write the log to this file. Use it on the Switch without nxlink, or in Ryujinx. |
 | `hwdec` | The mpv `hwdec` value. The default is `nvtegra-copy` on the Switch and `auto-safe` on macOS. |
 | `deinterlace` | The mpv `deinterlace` value. The default is `no` on the Switch and `auto` on macOS. |
+| `audio_channels` | The mpv `audio-channels` value. The default is `stereo` on the Switch and `auto-safe` on macOS. The Switch default keeps the center channel of 5.1 audio. |
 | `mpv_log_level` | The level of the mpv messages in the log, for example `v`. The default is `info`. |
 | `play_url` | Open the player with this stream at start. Use it for tests. |
 

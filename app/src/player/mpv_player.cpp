@@ -29,9 +29,13 @@ void check(int status, const char* what)
 constexpr const char* kDefaultHwdec = "nvtegra-copy";
 // Deinterlace runs on the CPU after a copy back. Start with it off and measure on a console.
 constexpr const char* kDefaultDeinterlace = "no";
+// SDL opens a 5.1 output, but the console plays only the front left and right channels.
+// The center channel, which has the dialog, is then lost. A stereo mix keeps it.
+constexpr const char* kDefaultAudioChannels = "stereo";
 #else
 constexpr const char* kDefaultHwdec = "auto-safe";
 constexpr const char* kDefaultDeinterlace = "auto";
+constexpr const char* kDefaultAudioChannels = "auto-safe";
 #endif
 
 void setOption(mpv_handle* mpv, const char* name, const std::string& value)
@@ -108,6 +112,8 @@ void MpvPlayer::init()
     setOption(mpv, "sub-visibility", "no");
     setOption(mpv, "hwdec", g_options.hwdec.empty() ? kDefaultHwdec : g_options.hwdec);
     setOption(mpv, "deinterlace", g_options.deinterlace.empty() ? kDefaultDeinterlace : g_options.deinterlace);
+    setOption(mpv, "audio-channels",
+              g_options.audioChannels.empty() ? kDefaultAudioChannels : g_options.audioChannels);
 #ifdef __SWITCH__
     // The Switch has 3 cores for an app, and a small memory.
     setOption(mpv, "vd-lavc-threads", "3");

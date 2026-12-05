@@ -21,6 +21,8 @@ struct PlayerOptions {
     std::string deinterlace;
     // The level of the mpv messages in the app log. An empty value selects "info".
     std::string logLevel;
+    // The mpv audio-channels value. An empty value selects the default of the platform.
+    std::string audioChannels;
 };
 
 enum class PlayerEvent {

@@ -26,6 +26,8 @@ struct AppConfig {
     // Ryujinx needs "hwdec": "no", because it cannot decode MPEG-2 in its NVDEC emulation.
     std::string hwdec;
     std::string deinterlace;
+    // The mpv "audio-channels" value. An empty value selects the default of the platform.
+    std::string audio_channels;
 };
 
 // Reads the configuration. The first source that has a server URL wins:

@@ -65,7 +65,7 @@ int main(int argc, char* argv[])
     } else {
         brls::Logger::warning("No server URL. Searched: {}", config.config_path);
     }
-    chanswitch::MpvPlayer::setOptions({config.hwdec, config.deinterlace, config.mpv_log_level});
+    chanswitch::MpvPlayer::setOptions({config.hwdec, config.deinterlace, config.mpv_log_level, config.audio_channels});
     chanswitch::set_config(std::move(config));
 
     if (!brls::Application::init()) {
