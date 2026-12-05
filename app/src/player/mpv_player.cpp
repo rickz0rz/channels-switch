@@ -1,0 +1,342 @@
+#include "player/mpv_player.hpp"
+
+#include <glad/glad.h>
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
+#include <clocale>
+#include <cstring>
+#include <string>
+
+namespace chanswitch {
+namespace {
+
+PlayerOptions g_options;
+
+void* getProcAddress(void*, const char* name) { return (void*)glfwGetProcAddress(name); }
+
+void check(int status, const char* what)
+{
+    if (status < 0) {
+        brls::Logger::error("mpv: {} failed: {}", what, mpv_error_string(status));
+    }
+}
+
+#ifdef __SWITCH__
+// Tegra decode with a copy back to memory. The stock devkitPro mpv has no zero-copy path for the
+// Tegra decoder, but the copy-back path uses the FFmpeg decoder of devkitPro, which supports it.
+// If the decoder fails, mpv uses software decode.
+constexpr const char* kDefaultHwdec = "nvtegra-copy";
+// Deinterlace runs on the CPU after a copy back. Start with it off and measure on a console.
+constexpr const char* kDefaultDeinterlace = "no";
+#else
+constexpr const char* kDefaultHwdec = "auto-safe";
+constexpr const char* kDefaultDeinterlace = "auto";
+#endif
+
+void setOption(mpv_handle* mpv, const char* name, const std::string& value)
+{
+    int status = mpv_set_option_string(mpv, name, value.c_str());
+    if (status < 0) {
+        brls::Logger::warning("mpv: option {}={} failed: {}", name, value, mpv_error_string(status));
+    }
+}
+
+void logMessage(const mpv_event_log_message* msg)
+{
+    std::string text = msg->text ? msg->text : "";
+    while (!text.empty() && text.back() == '\n') {
+        text.pop_back();
+    }
+    switch (msg->log_level) {
+    case MPV_LOG_LEVEL_FATAL:
+    case MPV_LOG_LEVEL_ERROR:
+        brls::Logger::error("mpv/{}: {}", msg->prefix, text);
+        break;
+    case MPV_LOG_LEVEL_WARN:
+        brls::Logger::warning("mpv/{}: {}", msg->prefix, text);
+        break;
+    default:
+        brls::Logger::info("mpv/{}: {}", msg->prefix, text);
+        break;
+    }
+}
+
+// Property identifiers for mpv_observe_property.
+enum PropertyId : uint64_t { kPause = 1, kTimePos, kDuration, kPausedForCache, kIdleActive };
+
+}  // namespace
+
+void MpvPlayer::setOptions(PlayerOptions options) { g_options = std::move(options); }
+
+MpvPlayer& MpvPlayer::instance()
+{
+    // The player stays until the app exits. The exit event frees mpv while the GL context still exists.
+    static MpvPlayer* player = new MpvPlayer();
+    return *player;
+}
+
+MpvPlayer::MpvPlayer()
+{
+    init();
+    brls::Application::getExitEvent()->subscribe([this]() { shutdown(); });
+}
+
+void MpvPlayer::init()
+{
+    // mpv needs the C locale for numbers.
+    std::setlocale(LC_NUMERIC, "C");
+
+    mpv = mpv_create();
+    if (!mpv) {
+        brls::fatal("mpv_create failed");
+    }
+
+    setOption(mpv, "vo", "libmpv");
+    setOption(mpv, "idle", "yes");
+    setOption(mpv, "terminal", "no");
+    setOption(mpv, "config", "no");
+    setOption(mpv, "osd-level", "0");
+    setOption(mpv, "input-default-bindings", "no");
+    setOption(mpv, "input-vo-keyboard", "no");
+#ifndef __SWITCH__
+    setOption(mpv, "ytdl", "no");
+#endif
+    setOption(mpv, "user-agent", "chanswitch");
+    setOption(mpv, "network-timeout", "15");
+    // Captions are off at start. The player view has a button to show them.
+    setOption(mpv, "sub-visibility", "no");
+    setOption(mpv, "hwdec", g_options.hwdec.empty() ? kDefaultHwdec : g_options.hwdec);
+    setOption(mpv, "deinterlace", g_options.deinterlace.empty() ? kDefaultDeinterlace : g_options.deinterlace);
+#ifdef __SWITCH__
+    // The Switch has 3 cores for an app, and a small memory.
+    setOption(mpv, "vd-lavc-threads", "3");
+    // The default list of mpv does not include MPEG-2, which most cable channels use.
+    setOption(mpv, "hwdec-codecs", "all");
+    setOption(mpv, "vd-lavc-dr", "yes");
+    setOption(mpv, "opengl-glfinish", "yes");
+    setOption(mpv, "demuxer-max-bytes", "32MiB");
+    setOption(mpv, "demuxer-max-back-bytes", "16MiB");
+#endif
+
+    check(mpv_request_log_messages(mpv, g_options.logLevel.empty() ? "info" : g_options.logLevel.c_str()),
+          "request log messages");
+
+    if (mpv_initialize(mpv) < 0) {
+        brls::fatal("mpv_initialize failed");
+    }
+
+    check(mpv_observe_property(mpv, kPause, "pause", MPV_FORMAT_FLAG), "observe pause");
+    check(mpv_observe_property(mpv, kTimePos, "time-pos", MPV_FORMAT_DOUBLE), "observe time-pos");
+    check(mpv_observe_property(mpv, kDuration, "duration", MPV_FORMAT_DOUBLE), "observe duration");
+    check(mpv_observe_property(mpv, kPausedForCache, "paused-for-cache", MPV_FORMAT_FLAG), "observe paused-for-cache");
+    check(mpv_observe_property(mpv, kIdleActive, "idle-active", MPV_FORMAT_FLAG), "observe idle-active");
+
+    mpv_opengl_init_params glInit{getProcAddress, nullptr};
+    mpv_render_param params[] = {
+        {MPV_RENDER_PARAM_API_TYPE, const_cast<char*>(MPV_RENDER_API_TYPE_OPENGL)},
+        {MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, &glInit},
+        {MPV_RENDER_PARAM_INVALID, nullptr},
+    };
+    if (mpv_render_context_create(&renderContext, mpv, params) < 0) {
+        brls::fatal("mpv_render_context_create failed");
+    }
+
+    // mpv calls onWakeup on its own thread. The events are read on the UI thread.
+    mpv_set_wakeup_callback(mpv, onWakeup, this);
+
+    char* version = mpv_get_property_string(mpv, "mpv-version");
+    char* ffmpeg = mpv_get_property_string(mpv, "ffmpeg-version");
+    brls::Logger::info("mpv: {} (FFmpeg {})", version ? version : "?", ffmpeg ? ffmpeg : "?");
+    mpv_free(version);
+    mpv_free(ffmpeg);
+}
+
+void MpvPlayer::shutdown()
+{
+    if (renderContext) {
+        mpv_render_context_free(renderContext);
+        renderContext = nullptr;
+    }
+    if (mpv) {
+        mpv_terminate_destroy(mpv);
+        mpv = nullptr;
+    }
+}
+
+void MpvPlayer::onWakeup(void* self)
+{
+    brls::sync([self]() { static_cast<MpvPlayer*>(self)->processEvents(); });
+}
+
+void MpvPlayer::processEvents()
+{
+    while (mpv) {
+        mpv_event* e = mpv_wait_event(mpv, 0);
+        if (e->event_id == MPV_EVENT_NONE) {
+            break;
+        }
+
+        switch (e->event_id) {
+        case MPV_EVENT_LOG_MESSAGE:
+            logMessage(static_cast<mpv_event_log_message*>(e->data));
+            break;
+
+        case MPV_EVENT_PROPERTY_CHANGE: {
+            auto* p = static_cast<mpv_event_property*>(e->data);
+            bool known = p->data != nullptr;
+            switch (e->reply_userdata) {
+            case kPause:
+                paused_ = known && *static_cast<int*>(p->data);
+                break;
+            case kTimePos:
+                position_ = known ? *static_cast<double*>(p->data) : 0;
+                break;
+            case kDuration:
+                duration_ = known ? *static_cast<double*>(p->data) : 0;
+                break;
+            case kPausedForCache:
+                buffering_ = known && *static_cast<int*>(p->data);
+                break;
+            case kIdleActive:
+                idle_ = !known || *static_cast<int*>(p->data);
+                break;
+            }
+            break;
+        }
+
+        case MPV_EVENT_START_FILE:
+            lastError_.clear();
+            buffering_ = true;
+            break;
+
+        case MPV_EVENT_FILE_LOADED:
+            buffering_ = false;
+            brls::Logger::info("mpv: playing {}", videoInfo());
+            event.fire(PlayerEvent::FileLoaded);
+            break;
+
+        case MPV_EVENT_END_FILE: {
+            auto* end = static_cast<mpv_event_end_file*>(e->data);
+            buffering_ = false;
+            if (end->reason == MPV_END_FILE_REASON_EOF) {
+                event.fire(PlayerEvent::Ended);
+            } else if (end->reason == MPV_END_FILE_REASON_ERROR) {
+                lastError_ = mpv_error_string(end->error);
+                brls::Logger::error("mpv: playback failed: {}", lastError_);
+                event.fire(PlayerEvent::Failed);
+            }
+            break;
+        }
+
+        default:
+            break;
+        }
+    }
+}
+
+void MpvPlayer::command(std::initializer_list<const char*> args)
+{
+    if (!mpv) {
+        return;
+    }
+    std::vector<const char*> cmd(args);
+    cmd.push_back(nullptr);
+    check(mpv_command_async(mpv, 0, cmd.data()), cmd[0]);
+}
+
+void MpvPlayer::load(const std::string& url, double startSeconds)
+{
+    brls::Logger::info("mpv: load {} at {:.0f} s", url, startSeconds);
+    position_ = 0;
+    duration_ = 0;
+    lastError_.clear();
+    if (startSeconds > 0) {
+        std::string options = "start=" + std::to_string(startSeconds);
+        // The fourth argument of loadfile changed in mpv 0.38 (an index came before the options).
+#if MPV_CLIENT_API_VERSION >= MPV_MAKE_VERSION(2, 3)
+        command({"loadfile", url.c_str(), "replace", "-1", options.c_str()});
+#else
+        command({"loadfile", url.c_str(), "replace", options.c_str()});
+#endif
+    } else {
+        command({"loadfile", url.c_str(), "replace"});
+    }
+    setPaused(false);
+}
+
+void MpvPlayer::stop() { command({"stop"}); }
+
+void MpvPlayer::setPaused(bool paused)
+{
+    if (!mpv) {
+        return;
+    }
+    int flag = paused ? 1 : 0;
+    check(mpv_set_property_async(mpv, 0, "pause", MPV_FORMAT_FLAG, &flag), "set pause");
+}
+
+void MpvPlayer::toggleCaptions()
+{
+    if (!mpv) {
+        return;
+    }
+    captions_ = !captions_;
+    int flag = captions_ ? 1 : 0;
+    check(mpv_set_property_async(mpv, 0, "sub-visibility", MPV_FORMAT_FLAG, &flag), "set sub-visibility");
+}
+
+void MpvPlayer::seekRelative(double seconds)
+{
+    std::string value = std::to_string(seconds);
+    command({"seek", value.c_str(), "relative"});
+}
+
+void MpvPlayer::seekAbsolute(double seconds)
+{
+    std::string value = std::to_string(seconds);
+    command({"seek", value.c_str(), "absolute"});
+}
+
+std::string MpvPlayer::videoInfo()
+{
+    if (!mpv) {
+        return "";
+    }
+    char* codec = mpv_get_property_string(mpv, "video-codec");
+    char* hwdec = mpv_get_property_string(mpv, "hwdec-current");
+    std::string info = std::string(codec ? codec : "unknown codec") + " (hwdec: " + (hwdec ? hwdec : "no") + ")";
+    mpv_free(codec);
+    mpv_free(hwdec);
+    return info;
+}
+
+void MpvPlayer::render()
+{
+    if (!renderContext) {
+        return;
+    }
+
+    GLint framebuffer = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &framebuffer);
+    int width = (int)brls::Application::windowWidth;
+    int height = (int)brls::Application::windowHeight;
+
+    mpv_opengl_fbo fbo{(int)framebuffer, width, height, 0};
+    int flipY = 1;
+    int blockForTargetTime = 0;  // Do not block the UI thread.
+    mpv_render_param params[] = {
+        {MPV_RENDER_PARAM_OPENGL_FBO, &fbo},
+        {MPV_RENDER_PARAM_FLIP_Y, &flipY},
+        {MPV_RENDER_PARAM_BLOCK_FOR_TARGET_TIME, &blockForTargetTime},
+        {MPV_RENDER_PARAM_INVALID, nullptr},
+    };
+    mpv_render_context_render(renderContext, params);
+    mpv_render_context_report_swap(renderContext);
+
+    // mpv changes the GL state. NanoVG expects the window framebuffer and the full viewport.
+    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+    glViewport(0, 0, width, height);
+}
+
+}  // namespace chanswitch

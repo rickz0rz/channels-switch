@@ -6,6 +6,19 @@
     "empty": "The server has no channels.",
     "error": "Cannot get the channels from the server.",
     "no_server": "No server is set. Add \"server_url\" to this file:",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "play": "Watch"
+  },
+  "player": {
+    "pause": "Play/Pause",
+    "back": "Back 10 s",
+    "forward": "Forward 30 s",
+    "next": "Next channel",
+    "previous": "Previous channel",
+    "error": "Cannot play this stream.",
+    "buffering": "Loading...",
+    "paused": "Paused",
+    "live": "LIVE",
+    "captions": "Captions"
   }
 }

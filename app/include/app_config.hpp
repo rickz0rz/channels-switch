@@ -17,6 +17,15 @@ struct AppConfig {
     // An optional file for the log, from the "log_file" value of the configuration file.
     // It is useful on the Switch without nxlink, and in an emulator.
     std::string log_file;
+    // An optional stream that the player opens at start, from "-p <url>" or the "play_url" value.
+    // It is for tests, for example in an emulator that cannot send input.
+    std::string play_url;
+    // The mpv log level, from the "mpv_log_level" value: for example "info" (the default), "v" or "debug".
+    std::string mpv_log_level;
+    // The mpv "hwdec" and "deinterlace" values. Empty values select the defaults of the platform.
+    // Ryujinx needs "hwdec": "no", because it cannot decode MPEG-2 in its NVDEC emulation.
+    std::string hwdec;
+    std::string deinterlace;
 };
 
 // Reads the configuration. The first source that has a server URL wins:

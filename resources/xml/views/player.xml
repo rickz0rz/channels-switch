@@ -1,0 +1,87 @@
+<brls:Box
+    width="auto"
+    height="auto"
+    axis="column"
+    justifyContent="spaceBetween">
+
+    <brls:Box
+        id="player/osd_top"
+        width="auto"
+        height="auto"
+        axis="column"
+        paddingTop="40"
+        paddingLeft="60"
+        paddingRight="60"
+        paddingBottom="40"
+        backgroundColor="#000000B0">
+
+        <brls:Label
+            id="player/title"
+            width="auto"
+            height="auto"
+            fontSize="30"
+            singleLine="true"
+            text="" />
+
+        <brls:Label
+            id="player/subtitle"
+            width="auto"
+            height="auto"
+            marginTop="8"
+            fontSize="22"
+            textColor="@theme/chanswitch/secondary_text"
+            singleLine="true"
+            text="" />
+
+    </brls:Box>
+
+    <brls:Label
+        id="player/status"
+        width="auto"
+        height="auto"
+        horizontalAlign="center"
+        fontSize="26"
+        text="" />
+
+    <brls:Box
+        id="player/osd_bottom"
+        width="auto"
+        height="auto"
+        axis="column"
+        paddingTop="30"
+        paddingLeft="60"
+        paddingRight="60"
+        paddingBottom="40"
+        backgroundColor="#000000B0">
+
+        <brls:Box
+            id="player/progress"
+            width="auto"
+            height="6"
+            marginBottom="14" />
+
+        <brls:Box
+            width="auto"
+            height="auto"
+            axis="row"
+            justifyContent="spaceBetween">
+
+            <brls:Label
+                id="player/position"
+                width="auto"
+                height="auto"
+                fontSize="20"
+                text="" />
+
+            <brls:Label
+                id="player/duration"
+                width="auto"
+                height="auto"
+                fontSize="20"
+                text="" />
+
+        </brls:Box>
+
+    </brls:Box>
+
+</brls:Box>

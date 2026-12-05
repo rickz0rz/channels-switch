@@ -4,6 +4,7 @@
 #include <ctime>
 #include <unordered_map>
 
+#include "activity/player_activity.hpp"
 #include "app_config.hpp"
 
 using namespace brls::literals;
@@ -56,11 +57,22 @@ brls::RecyclerCell* ChannelDataSource::cellForRow(brls::RecyclerFrame* recycler,
 
 void ChannelDataSource::didSelectRowAt(brls::RecyclerFrame* recycler, brls::IndexPath index)
 {
-    // The player does not exist yet. Show the stream URL that it will open.
     auto client = chanswitch::client();
-    if (client) {
-        brls::Application::notify(client->channel_stream_url(rows[index.row].number));
+    if (!client) {
+        return;
     }
+    // All channels go into the queue, so that up and down in the player change the channel.
+    chanswitch::PlayQueue queue;
+    queue.index = (size_t)index.row;
+    for (const auto& row : rows) {
+        chanswitch::PlayItem item;
+        item.title = row.number + "  " + row.name;
+        item.subtitle = row.now_playing;
+        item.url = client->channel_stream_url(row.number);
+        item.live = true;
+        queue.items.push_back(std::move(item));
+    }
+    brls::Application::pushActivity(new chanswitch::PlayerActivity(std::move(queue)), brls::TransitionAnimation::NONE);
 }
 
 // VIEW
@@ -151,7 +163,11 @@ void ChannelsView::showRows(std::vector<ChannelRow> rows)
     status->setVisibility(brls::Visibility::GONE);
     recycler->setVisibility(brls::Visibility::VISIBLE);
     recycler->setDataSource(new ChannelDataSource(std::move(rows)));
-    brls::Application::giveFocus(recycler);
+    // Move the focus only when this screen is on top. A refresh can end while the player is open.
+    auto stack = brls::Application::getActivitiesStack();
+    if (!stack.empty() && stack.back() == this->getParentActivity()) {
+        brls::Application::giveFocus(recycler);
+    }
 }
 
 void ChannelsView::showMessage(const std::string& text)

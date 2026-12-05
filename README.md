@@ -4,13 +4,13 @@ A Channels DVR client for the Nintendo Switch. The UI uses [Borealis](https://gi
 
 ## Status
 
-The app shows the live TV channels of a server, with the program that is on now. It has no player yet.
+The app shows the live TV channels of a server, with the program that is on now. Select a channel to watch it. The player uses [mpv](https://mpv.io/).
 
 ## Folders
 
 | Folder | Contents |
 |---|---|
-| `app/` | The app: views, activities and the configuration. |
+| `app/` | The app: views, activities, the player and the configuration. |
 | `channels/` | A C++ client for the HTTP API of Channels DVR. It does not use Borealis. |
 | `resources/` | XML layouts and text for the app. The build adds the Borealis resources that the app needs. |
 | `tests/fixtures/` | JSON responses from a real server, for the tests. |
@@ -31,6 +31,14 @@ git submodule update --init --recursive --depth 1
 
 ## Build for macOS
 
+Install mpv first:
+
+```sh
+brew install mpv
+```
+
+Then build:
+
 ```sh
 cmake -B build -DPLATFORM_DESKTOP=ON
 cmake --build build -j
@@ -46,8 +54,10 @@ If the display of the Mac is asleep, the app stops at start. GLFW finds no monit
 Install the devkitPro packages:
 
 ```sh
-sudo dkp-pacman -S switch-dev switch-curl switch-glfw switch-libmpv
+sudo dkp-pacman -S switch-dev switch-curl switch-glfw switch-libmpv switch-libjpeg-turbo
 ```
+
+The `switch-libmpv` package needs `switch-libjpeg-turbo`, but it does not install it.
 
 Then build:
 
@@ -73,7 +83,15 @@ The app reads `server_url` from a JSON file:
 }
 ```
 
-`log_file` is optional. Use it on the Switch without nxlink, or in Ryujinx.
+Only `server_url` is necessary. The other values are optional:
+
+| Value | Function |
+|---|---|
+| `log_file` | Write the log to this file. Use it on the Switch without nxlink, or in Ryujinx. |
+| `hwdec` | The mpv `hwdec` value. The default is `nvtegra-copy` on the Switch and `auto-safe` on macOS. |
+| `deinterlace` | The mpv `deinterlace` value. The default is `no` on the Switch and `auto` on macOS. |
+| `mpv_log_level` | The level of the mpv messages in the log, for example `v`. The default is `info`. |
+| `play_url` | Open the player with this stream at start. Use it for tests. |
 
 On macOS, the `-s <url>` argument and the `CHANSWITCH_SERVER` environment variable replace the value in the file.
 
@@ -84,14 +102,34 @@ Other arguments:
 | `-d` | Show debug messages in the log. |
 | `-o <file>` | Write the log to a file. |
 | `-v` | Show the Borealis debug view. |
+| `-p <url>` | Open the player with this stream at start. |
 
 ## Controls
 
+In the channel list:
+
 | Button | Function |
 |---|---|
-| A | Show the stream URL of the channel. The player will use it. |
+| A | Watch the channel. |
 | Y | Get the channels again. |
 | + | Exit. |
+
+In the player:
+
+| Button | Function |
+|---|---|
+| A | Pause or continue. |
+| B | Close the player. |
+| X | Show or hide the captions. |
+| Up, down | Go to the next or the previous channel. |
+| Left, right | Go back 10 seconds or forward 30 seconds. This works only for recordings. |
+
+## Test in Ryujinx
+
+Ryujinx can run the app, but it has two limits for the player:
+
+- Its NVDEC emulation cannot decode MPEG-2. Set `"hwdec": "no"` in the configuration to use software decoding.
+- Version 1.4.0 stops with an error in its socket code when FFmpeg reads an HTTP stream. To test the player, copy a stream to the SD card and set `play_url` to its path, for example `/config/chanswitch/test.ts`.
 
 ## Test the client library
 

@@ -45,6 +45,18 @@ endif ()
 
 find_package(Threads REQUIRED)
 
+# mpv plays the video. On the Switch, the static library needs the full dependency list
+# from pkg-config. On desktop, the shared library is sufficient.
+if (PLATFORM_SWITCH)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(MPV REQUIRED mpv)
+    set(MPV_INCLUDE ${MPV_INCLUDE_DIRS})
+    set(MPV_LINK ${MPV_STATIC_LDFLAGS})
+else ()
+    find_path(MPV_INCLUDE mpv/client.h REQUIRED)
+    find_library(MPV_LINK mpv REQUIRED)
+endif ()
+
 file(GLOB_RECURSE APP_SRC CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/app/src/*.cpp)
 if (PLATFORM_SWITCH)
     # The libnx service start and stop functions that Borealis needs.
@@ -53,10 +65,14 @@ endif ()
 
 program_target(${PROJECT_NAME} "${APP_SRC}")
 set_target_properties(${PROJECT_NAME} PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
-target_include_directories(${PROJECT_NAME} PRIVATE app/include ${APP_PLATFORM_INCLUDE})
+target_include_directories(${PROJECT_NAME} PRIVATE app/include ${APP_PLATFORM_INCLUDE} ${MPV_INCLUDE})
 target_compile_options(${PROJECT_NAME} PRIVATE ${APP_PLATFORM_OPTION})
-target_link_libraries(${PROJECT_NAME} PRIVATE borealis channels ${CMAKE_THREAD_LIBS_INIT} ${APP_PLATFORM_LIB})
+target_link_libraries(${PROJECT_NAME} PRIVATE borealis channels ${MPV_LINK} ${CMAKE_THREAD_LIBS_INIT} ${APP_PLATFORM_LIB})
 target_link_options(${PROJECT_NAME} PRIVATE ${APP_PLATFORM_LINK_OPTION})
+if (PLATFORM_SWITCH)
+    # See app/src/platform/switch_getaddrinfo.cpp.
+    target_link_options(${PROJECT_NAME} PRIVATE -Wl,--wrap=getaddrinfo)
+endif ()
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     APP_VERSION="${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}")
 

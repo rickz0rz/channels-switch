@@ -1,0 +1,86 @@
+// The video player: one mpv instance for the life of the app.
+//
+// mpv draws with the OpenGL render API into the window framebuffer. The player view calls
+// render() each frame, before NanoVG draws the UI, so the UI shows on top of the video.
+// The design follows MPVCore of Switchfin (Apache-2.0).
+
+#pragma once
+
+#include <mpv/client.h>
+#include <mpv/render_gl.h>
+
+#include <borealis.hpp>
+#include <string>
+
+namespace chanswitch {
+
+struct PlayerOptions {
+    // The mpv hwdec value. An empty value selects the default of the platform.
+    std::string hwdec;
+    // The mpv deinterlace value: "yes", "no" or "auto". An empty value selects the default of the platform.
+    std::string deinterlace;
+    // The level of the mpv messages in the app log. An empty value selects "info".
+    std::string logLevel;
+};
+
+enum class PlayerEvent {
+    FileLoaded,  // The stream is open and the first frame comes soon.
+    Ended,       // The stream ended normally.
+    Failed,      // The stream did not open or stopped with an error. Read lastError().
+};
+
+class MpvPlayer {
+public:
+    // Makes the player on first use. Call it on the UI thread, after the window exists.
+    static MpvPlayer& instance();
+
+    // Set the options before the first call to instance().
+    static void setOptions(PlayerOptions options);
+
+    void load(const std::string& url, double startSeconds = 0);
+    void stop();
+    void setPaused(bool paused);
+    void togglePause() { setPaused(!paused_); }
+    void toggleCaptions();
+    bool captions() const { return captions_; }
+    void seekRelative(double seconds);
+    void seekAbsolute(double seconds);
+
+    // Draws the current video frame into the window framebuffer. Call it on the UI thread.
+    void render();
+
+    bool paused() const { return paused_; }
+    bool idle() const { return idle_; }
+    bool buffering() const { return buffering_; }
+    double position() const { return position_; }  // Seconds. 0 when not known.
+    double duration() const { return duration_; }  // Seconds. 0 when not known, for example for live TV.
+    const std::string& lastError() const { return lastError_; }
+    // The decoder state for diagnostics, for example "mpeg2video (hw: nvtegra-copy)".
+    std::string videoInfo();
+
+    brls::Event<PlayerEvent>* getEvent() { return &event; }
+
+private:
+    MpvPlayer();
+    void init();
+    void shutdown();
+    void processEvents();
+    void command(std::initializer_list<const char*> args);
+
+    static void onWakeup(void* self);
+
+    mpv_handle* mpv = nullptr;
+    mpv_render_context* renderContext = nullptr;
+
+    bool paused_ = false;
+    bool captions_ = false;
+    bool idle_ = true;
+    bool buffering_ = false;
+    double position_ = 0;
+    double duration_ = 0;
+    std::string lastError_;
+
+    brls::Event<PlayerEvent> event;
+};
+
+}  // namespace chanswitch

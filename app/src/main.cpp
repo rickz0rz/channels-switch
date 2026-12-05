@@ -5,6 +5,7 @@
 //   -d        Debug log level.
 //   -o <file> Write the log to a file.
 //   -v        Show the Borealis debug view.
+//   -p <url>  Open the player with this stream at start. For tests.
 
 #include <borealis.hpp>
 #include <cstdio>
@@ -13,6 +14,7 @@
 #include <unistd.h>
 
 #include "activity/main_activity.hpp"
+#include "activity/player_activity.hpp"
 #include "app_config.hpp"
 #include "view/channels_view.hpp"
 
@@ -63,6 +65,7 @@ int main(int argc, char* argv[])
     } else {
         brls::Logger::warning("No server URL. Searched: {}", config.config_path);
     }
+    chanswitch::MpvPlayer::setOptions({config.hwdec, config.deinterlace, config.mpv_log_level});
     chanswitch::set_config(std::move(config));
 
     if (!brls::Application::init()) {
@@ -80,6 +83,11 @@ int main(int argc, char* argv[])
     brls::Application::registerXMLView("ChannelsView", ChannelsView::create);
 
     brls::Application::pushActivity(new MainActivity());
+    if (const auto& url = chanswitch::config().play_url; !url.empty()) {
+        chanswitch::PlayQueue queue;
+        queue.items.push_back({url, "", url, false, 0});
+        brls::Application::pushActivity(new chanswitch::PlayerActivity(std::move(queue)), brls::TransitionAnimation::NONE);
+    }
 
     while (brls::Application::mainLoop()) {
     }

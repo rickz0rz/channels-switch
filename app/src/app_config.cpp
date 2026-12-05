@@ -33,6 +33,10 @@ void read_config_file(AppConfig& result)
         auto json = nlohmann::json::parse(file);
         result.server_url = json.value("server_url", "");
         result.log_file = json.value("log_file", "");
+        result.play_url = json.value("play_url", "");
+        result.mpv_log_level = json.value("mpv_log_level", "");
+        result.hwdec = json.value("hwdec", "");
+        result.deinterlace = json.value("deinterlace", "");
     } catch (const std::exception& error) {
         brls::Logger::error("Cannot read {}: {}", result.config_path, error.what());
     }
@@ -55,6 +59,8 @@ AppConfig load_config(int argc, char* argv[])
     for (int i = 1; i + 1 < argc; i++) {
         if (std::strcmp(argv[i], "-s") == 0) {
             result.server_url = argv[i + 1];
+        } else if (std::strcmp(argv[i], "-p") == 0) {
+            result.play_url = argv[i + 1];
         }
     }
 
