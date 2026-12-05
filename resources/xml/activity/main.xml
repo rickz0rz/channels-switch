@@ -1,0 +1,7 @@
+<brls:AppletFrame
+    iconInterpolation="linear"
+    footerHidden="false">
+
+    <ChannelsView />
+
+</brls:AppletFrame>

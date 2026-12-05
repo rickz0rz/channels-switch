@@ -1,0 +1,43 @@
+// The HTTP layer of the client. The client uses an interface, so tests can supply responses
+// without a network.
+
+#pragma once
+
+#include <memory>
+#include <stdexcept>
+#include <string>
+
+namespace channels {
+
+struct HttpResponse {
+    long status = 0;
+    std::string body;
+};
+
+class HttpTransport {
+public:
+    virtual ~HttpTransport() = default;
+
+    // Sends a GET request. Throws TransportError when no response arrives.
+    virtual HttpResponse get(const std::string& url) = 0;
+};
+
+// The request did not get a response, for example because the connection failed.
+class TransportError : public std::runtime_error {
+public:
+    using std::runtime_error::runtime_error;
+};
+
+// A transport that uses libcurl. It asks for gzip, because the guide is approximately
+// 7 times smaller with gzip. Each call to get() uses its own curl handle, so more than one
+// thread can send requests at the same time.
+class CurlTransport : public HttpTransport {
+public:
+    CurlTransport();
+    HttpResponse get(const std::string& url) override;
+
+    long connect_timeout_seconds = 10;
+    long timeout_seconds = 60;
+};
+
+}  // namespace channels

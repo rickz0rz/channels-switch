@@ -1,0 +1,11 @@
+{
+  "title": "chanswitch",
+  "channels": {
+    "title": "Live TV",
+    "loading": "Loading channels...",
+    "empty": "The server has no channels.",
+    "error": "Cannot get the channels from the server.",
+    "no_server": "No server is set. Add \"server_url\" to this file:",
+    "refresh": "Refresh"
+  }
+}

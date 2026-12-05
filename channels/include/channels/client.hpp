@@ -1,0 +1,93 @@
+// A client for the HTTP API of a Channels DVR server. The default port of the server is 8089.
+//
+// All methods block until the response is complete. Call them on a background thread, for
+// example with brls::async, and then show the result on the UI thread with brls::sync.
+
+#pragma once
+
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include "channels/http.hpp"
+#include "channels/models.hpp"
+
+namespace channels {
+
+enum class StreamFormat {
+    // The original MPEG transport stream, with no transcode. Recordings support HTTP range
+    // requests, so a player can seek.
+    MpegTs,
+    // An HLS master playlist. The server transcodes to H.264 and AAC, except for the first
+    // variant, which copies the video.
+    Hls,
+};
+
+// The server sent a status code that is not a success code.
+class ApiError : public std::runtime_error {
+public:
+    ApiError(long status, std::string path, std::string body);
+
+    long status() const { return status_; }
+    const std::string& path() const { return path_; }
+    // The start of the response body, for diagnostics.
+    const std::string& body() const { return body_; }
+
+private:
+    long status_;
+    std::string path_;
+    std::string body_;
+};
+
+class Client {
+public:
+    // The device name that tells the server to select a tuner.
+    static constexpr const char* kAnyDevice = "ANY";
+
+    // base_url is the server root, for example "http://192.0.2.10:8089".
+    explicit Client(std::string base_url, std::shared_ptr<HttpTransport> transport = std::make_shared<CurlTransport>());
+
+    const std::string& base_url() const { return base_url_; }
+
+    ServerStatus server_status() const;
+    DvrStatus dvr_status() const;
+
+    // All channels of all sources. The list includes hidden channels.
+    std::vector<Channel> channels() const;
+
+    // The guide for all channels, for the airings that overlap the time window.
+    // The server cannot filter by channel, so ask for small windows (1 to 3 hours).
+    std::vector<GuideChannel> guide(int64_t start_unix_seconds, int duration_seconds) const;
+
+    // The airing that is on now for each channel.
+    std::vector<GuideChannel> guide_now() const;
+
+    std::vector<Show> shows() const;
+    Show show(const std::string& show_id) const;
+    // The recorded episodes of a show, from the newest to the oldest.
+    std::vector<Episode> show_episodes(const std::string& show_id) const;
+    std::vector<Episode> episodes() const;
+    Episode episode(const std::string& episode_id) const;
+
+    std::vector<RecordingJob> recording_jobs() const;
+
+    // Stream URIs. These methods send no request.
+    // The server tunes a tuner when the player opens a channel URI.
+    std::string channel_stream_url(const std::string& channel_number, StreamFormat format = StreamFormat::MpegTs,
+                                   const std::string& device = kAnyDevice) const;
+    // The file identifier is the same as Episode::id. Open the HLS playlist only to play it:
+    // the server shows a "Watching" activity when a client reads it.
+    std::string recording_stream_url(const std::string& file_id, StreamFormat format = StreamFormat::MpegTs) const;
+
+    // Encodes a path segment. Only the unreserved characters of RFC 3986 stay unchanged.
+    static std::string escape(const std::string& segment);
+
+private:
+    std::string get(const std::string& path) const;
+
+    std::string base_url_;
+    std::shared_ptr<HttpTransport> transport_;
+};
+
+}  // namespace channels

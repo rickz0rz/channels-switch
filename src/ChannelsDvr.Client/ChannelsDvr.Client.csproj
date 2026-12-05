@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <PropertyGroup>
-    <!-- The Switch build publishes with Native AOT. These analyzers find code that AOT cannot compile. -->
-    <IsAotCompatible>true</IsAotCompatible>
-    <RootNamespace>ChannelsDvr.Client</RootNamespace>
-  </PropertyGroup>
-
-</Project>

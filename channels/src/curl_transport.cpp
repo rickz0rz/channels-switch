@@ -1,0 +1,61 @@
+#include <curl/curl.h>
+
+#include <mutex>
+
+#include "channels/http.hpp"
+
+namespace channels {
+namespace {
+
+size_t write_body(char* data, size_t size, size_t count, void* user)
+{
+    static_cast<std::string*>(user)->append(data, size * count);
+    return size * count;
+}
+
+struct CurlHandle {
+    CURL* handle = curl_easy_init();
+    ~CurlHandle() { curl_easy_cleanup(handle); }
+};
+
+}  // namespace
+
+CurlTransport::CurlTransport()
+{
+    // curl_global_init is not thread-safe. Do it one time only.
+    static std::once_flag once;
+    std::call_once(once, [] { curl_global_init(CURL_GLOBAL_DEFAULT); });
+}
+
+HttpResponse CurlTransport::get(const std::string& url)
+{
+    CurlHandle curl;
+    if (!curl.handle) {
+        throw TransportError("curl_easy_init failed");
+    }
+
+    HttpResponse response;
+    char error[CURL_ERROR_SIZE] = {};
+
+    curl_easy_setopt(curl.handle, CURLOPT_URL, url.c_str());
+    curl_easy_setopt(curl.handle, CURLOPT_WRITEFUNCTION, write_body);
+    curl_easy_setopt(curl.handle, CURLOPT_WRITEDATA, &response.body);
+    curl_easy_setopt(curl.handle, CURLOPT_ERRORBUFFER, error);
+    // An empty string asks for each encoding that this build of curl can decode, for example gzip.
+    curl_easy_setopt(curl.handle, CURLOPT_ACCEPT_ENCODING, "");
+    curl_easy_setopt(curl.handle, CURLOPT_CONNECTTIMEOUT, connect_timeout_seconds);
+    curl_easy_setopt(curl.handle, CURLOPT_TIMEOUT, timeout_seconds);
+    // Signals do not work with threads, and the Switch has no signals.
+    curl_easy_setopt(curl.handle, CURLOPT_NOSIGNAL, 1L);
+    curl_easy_setopt(curl.handle, CURLOPT_FOLLOWLOCATION, 1L);
+
+    CURLcode code = curl_easy_perform(curl.handle);
+    if (code != CURLE_OK) {
+        throw TransportError(std::string("GET ") + url + " failed: " + (error[0] ? error : curl_easy_strerror(code)));
+    }
+
+    curl_easy_getinfo(curl.handle, CURLINFO_RESPONSE_CODE, &response.status);
+    return response;
+}
+
+}  // namespace channels

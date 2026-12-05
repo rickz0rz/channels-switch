@@ -1,0 +1,242 @@
+#include "channels/parse.hpp"
+
+#include <nlohmann/json.hpp>
+
+namespace channels {
+
+std::vector<std::pair<double, double>> Episode::commercial_breaks() const
+{
+    std::vector<std::pair<double, double>> breaks;
+    for (size_t i = 0; i + 1 < commercials.size(); i += 2) {
+        breaks.emplace_back(commercials[i], commercials[i + 1]);
+    }
+    return breaks;
+}
+
+namespace parse {
+namespace {
+
+using nlohmann::json;
+
+// Gets a value, or the fallback when the key is missing or null.
+template <typename T>
+T get(const json& object, const char* key, T fallback = T{})
+{
+    auto it = object.find(key);
+    if (it == object.end() || it->is_null()) {
+        return fallback;
+    }
+    return it->get<T>();
+}
+
+// Gets an optional number. Missing and null give no value.
+template <typename T>
+std::optional<T> optional(const json& object, const char* key)
+{
+    auto it = object.find(key);
+    if (it == object.end() || it->is_null()) {
+        return std::nullopt;
+    }
+    return it->get<T>();
+}
+
+using Strings = std::vector<std::string>;
+
+json parse_json(std::string_view text) { return json::parse(text.begin(), text.end()); }
+
+template <typename T, typename Reader>
+std::vector<T> read_array(std::string_view text, Reader read)
+{
+    auto root = parse_json(text);
+    std::vector<T> items;
+    if (!root.is_array()) {
+        return items;
+    }
+    items.reserve(root.size());
+    for (const auto& item : root) {
+        items.push_back(read(item));
+    }
+    return items;
+}
+
+Channel read_channel(const json& j)
+{
+    Channel c;
+    c.id = get<std::string>(j, "id");
+    c.number = get<std::string>(j, "number");
+    c.name = get<std::string>(j, "name");
+    c.logo_url = get<std::string>(j, "logo_url");
+    c.source_name = get<std::string>(j, "source_name");
+    c.station_id = get<std::string>(j, "station_id");
+    c.hd = get<bool>(j, "hd");
+    c.hidden = get<bool>(j, "hidden");
+    return c;
+}
+
+Show read_show(const json& j)
+{
+    Show s;
+    s.id = get<std::string>(j, "id");
+    s.name = get<std::string>(j, "name");
+    s.summary = get<std::string>(j, "summary");
+    s.image_url = get<std::string>(j, "image_url");
+    s.release_year = optional<int>(j, "release_year");
+    s.genres = get<Strings>(j, "genres");
+    s.categories = get<Strings>(j, "categories");
+    s.cast = get<Strings>(j, "cast");
+    s.episode_count = get<int>(j, "episode_count");
+    s.number_unwatched = get<int>(j, "number_unwatched");
+    s.favorited = get<bool>(j, "favorited");
+    s.last_recorded_at_ms = get<int64_t>(j, "last_recorded_at");
+    s.created_at_ms = get<int64_t>(j, "created_at");
+    return s;
+}
+
+Episode read_episode(const json& j)
+{
+    Episode e;
+    e.id = get<std::string>(j, "id");
+    e.show_id = get<std::string>(j, "show_id");
+    e.program_id = get<std::string>(j, "program_id");
+    e.channel = get<std::string>(j, "channel");
+    e.title = get<std::string>(j, "title");
+    e.episode_title = get<std::string>(j, "episode_title");
+    e.event_title = get<std::string>(j, "event_title");
+    e.season_number = optional<int>(j, "season_number");
+    e.episode_number = optional<int>(j, "episode_number");
+    e.summary = get<std::string>(j, "summary");
+    e.full_summary = get<std::string>(j, "full_summary");
+    e.content_rating = get<std::string>(j, "content_rating");
+    e.image_url = get<std::string>(j, "image_url");
+    e.thumbnail_url = get<std::string>(j, "thumbnail_url");
+    e.duration = get<double>(j, "duration");
+    e.playback_time = get<double>(j, "playback_time");
+    e.original_air_date = get<std::string>(j, "original_air_date");
+    e.genres = get<Strings>(j, "genres");
+    e.tags = get<Strings>(j, "tags");
+    e.categories = get<Strings>(j, "categories");
+    e.cast = get<Strings>(j, "cast");
+    e.directors = get<Strings>(j, "directors");
+    e.commercials = get<std::vector<double>>(j, "commercials");
+    e.watched = get<bool>(j, "watched");
+    e.favorited = get<bool>(j, "favorited");
+    e.completed = get<bool>(j, "completed");
+    e.processed = get<bool>(j, "processed");
+    e.corrupted = get<bool>(j, "corrupted");
+    e.created_at_ms = get<int64_t>(j, "created_at");
+    return e;
+}
+
+Airing read_airing(const json& j)
+{
+    Airing a;
+    a.source = get<std::string>(j, "Source");
+    a.channel = get<std::string>(j, "Channel");
+    a.time = get<int64_t>(j, "Time");
+    a.duration = get<int>(j, "Duration");
+    a.title = get<std::string>(j, "Title");
+    a.episode_title = get<std::string>(j, "EpisodeTitle");
+    a.event_title = get<std::string>(j, "EventTitle");
+    a.summary = get<std::string>(j, "Summary");
+    a.image = get<std::string>(j, "Image");
+    a.series_id = get<std::string>(j, "SeriesID");
+    a.program_id = get<std::string>(j, "ProgramID");
+    a.movie_id = get<std::string>(j, "MovieID");
+    a.season_number = optional<int>(j, "SeasonNumber");
+    a.episode_number = optional<int>(j, "EpisodeNumber");
+    a.release_year = optional<int>(j, "ReleaseYear");
+    a.content_rating = get<std::string>(j, "ContentRating");
+    a.categories = get<Strings>(j, "Categories");
+    a.genres = get<Strings>(j, "Genres");
+    a.tags = get<Strings>(j, "Tags");
+    a.cast = get<Strings>(j, "Cast");
+    return a;
+}
+
+GuideChannel read_guide_channel(const json& j)
+{
+    GuideChannel g;
+    auto it = j.find("Channel");
+    if (it != j.end() && it->is_object()) {
+        const auto& c = *it;
+        g.channel.number = get<std::string>(c, "Number");
+        g.channel.name = get<std::string>(c, "Name");
+        g.channel.call_sign = get<std::string>(c, "CallSign");
+        g.channel.image = get<std::string>(c, "Image");
+        g.channel.station = get<std::string>(c, "Station");
+        g.channel.hd = get<bool>(c, "HD");
+        g.channel.hidden = get<bool>(c, "Hidden");
+    }
+    auto airings = j.find("Airings");
+    if (airings != j.end() && airings->is_array()) {
+        g.airings.reserve(airings->size());
+        for (const auto& a : *airings) {
+            g.airings.push_back(read_airing(a));
+        }
+    }
+    return g;
+}
+
+RecordingJob read_job(const json& j)
+{
+    RecordingJob r;
+    r.id = get<std::string>(j, "ID");
+    r.name = get<std::string>(j, "Name");
+    r.time = get<int64_t>(j, "Time");
+    r.duration = get<int>(j, "Duration");
+    r.channels = get<Strings>(j, "Channels");
+    r.rule_id = get<std::string>(j, "RuleID");
+    r.file_id = get<std::string>(j, "FileID");
+    r.skipped = get<bool>(j, "Skipped");
+    r.failed = get<bool>(j, "Failed");
+    r.error = get<std::string>(j, "Error");
+    auto airing = j.find("Airing");
+    if (airing != j.end() && airing->is_object()) {
+        r.airing = read_airing(*airing);
+    }
+    return r;
+}
+
+}  // namespace
+
+ServerStatus server_status(std::string_view text)
+{
+    auto j = parse_json(text);
+    ServerStatus s;
+    s.name = get<std::string>(j, "name");
+    s.version = get<std::string>(j, "version");
+    s.os = get<std::string>(j, "os");
+    s.arch = get<std::string>(j, "arch");
+    s.subscription = get<std::string>(j, "subscription");
+    s.local_port = get<int>(j, "local_port");
+    s.features = get<std::map<std::string, bool>>(j, "features");
+    return s;
+}
+
+DvrStatus dvr_status(std::string_view text)
+{
+    auto j = parse_json(text);
+    DvrStatus d;
+    d.enabled = get<bool>(j, "enabled");
+    d.status = get<std::string>(j, "status");
+    d.busy = get<bool>(j, "busy");
+    d.clients = get<int>(j, "clients");
+    d.activity = get<std::map<std::string, std::string>>(j, "activity");
+    auto stats = j.find("stats");
+    if (stats != j.end() && stats->is_object()) {
+        d.files = get<int>(*stats, "files");
+        d.jobs = get<int>(*stats, "jobs");
+    }
+    return d;
+}
+
+std::vector<Channel> channels(std::string_view text) { return read_array<Channel>(text, read_channel); }
+std::vector<Show> shows(std::string_view text) { return read_array<Show>(text, read_show); }
+Show show(std::string_view text) { return read_show(parse_json(text)); }
+std::vector<Episode> episodes(std::string_view text) { return read_array<Episode>(text, read_episode); }
+Episode episode(std::string_view text) { return read_episode(parse_json(text)); }
+std::vector<GuideChannel> guide(std::string_view text) { return read_array<GuideChannel>(text, read_guide_channel); }
+std::vector<RecordingJob> recording_jobs(std::string_view text) { return read_array<RecordingJob>(text, read_job); }
+
+}  // namespace parse
+}  // namespace channels

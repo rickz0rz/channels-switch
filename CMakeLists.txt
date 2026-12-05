@@ -1,0 +1,88 @@
+# chanswitch: a Channels DVR client for the Nintendo Switch, with a Borealis UI.
+#
+# Desktop:  cmake -B build -DPLATFORM_DESKTOP=ON && cmake --build build
+# Switch:   cmake -B build_switch -DPLATFORM_SWITCH=ON && cmake --build build_switch --target chanswitch.nro
+
+cmake_minimum_required(VERSION 3.18)
+
+set(BOREALIS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/library/borealis)
+set(BOREALIS_LIBRARY ${BOREALIS_DIR}/library)
+
+# The platform options of Borealis: PLATFORM_DESKTOP, PLATFORM_SWITCH and others.
+include(${BOREALIS_LIBRARY}/cmake/commonOption.cmake)
+
+if (NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Debug, Release, RelWithDebInfo or MinSizeRel" FORCE)
+endif ()
+
+# Borealis selects its macOS frameworks from the deployment target, so it must have a value.
+# APPLE is not set before project(), so use CMAKE_HOST_APPLE.
+if (PLATFORM_DESKTOP AND CMAKE_HOST_APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version" FORCE)
+endif ()
+
+# The Borealis toolchain must come before project(). On the Switch, it loads the devkitPro toolchain.
+include(${BOREALIS_LIBRARY}/cmake/toolchain.cmake)
+
+project(chanswitch C CXX)
+set(VERSION_MAJOR "0")
+set(VERSION_MINOR "1")
+set(VERSION_ALTER "0")
+set(PROJECT_AUTHOR "rickz0rz")
+set(PROJECT_ICON ${BOREALIS_DIR}/resources/img/demo_icon.jpg)
+
+# Borealis and the Channels DVR client.
+add_subdirectory(${BOREALIS_LIBRARY} borealis)
+add_subdirectory(channels)
+
+# Yoga builds with -fno-rtti. Its objects then define their own copies of the typeinfo of
+# std::exception, and the linker can select those copies. On macOS, libc++abi compares typeinfo
+# by address, so "catch (const std::exception&)" then does not catch a std::runtime_error.
+# Yoga does not use RTTI, so RTTI on has no other effect.
+if (TARGET yogacore)
+    target_compile_options(yogacore PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-frtti>)
+endif ()
+
+find_package(Threads REQUIRED)
+
+file(GLOB_RECURSE APP_SRC CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/app/src/*.cpp)
+if (PLATFORM_SWITCH)
+    # The libnx service start and stop functions that Borealis needs.
+    list(APPEND APP_SRC ${BOREALIS_LIBRARY}/lib/platforms/switch/switch_wrapper.c)
+endif ()
+
+program_target(${PROJECT_NAME} "${APP_SRC}")
+set_target_properties(${PROJECT_NAME} PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+target_include_directories(${PROJECT_NAME} PRIVATE app/include ${APP_PLATFORM_INCLUDE})
+target_compile_options(${PROJECT_NAME} PRIVATE ${APP_PLATFORM_OPTION})
+target_link_libraries(${PROJECT_NAME} PRIVATE borealis channels ${CMAKE_THREAD_LIBS_INIT} ${APP_PLATFORM_LIB})
+target_link_options(${PROJECT_NAME} PRIVATE ${APP_PLATFORM_LINK_OPTION})
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    APP_VERSION="${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}")
+
+# Resources. The build puts the app resources and the Borealis resources that the app needs
+# into one folder. The desktop build reads it from ./resources. The Switch build puts it in romfs.
+set(STAGED_RESOURCES ${CMAKE_BINARY_DIR}/resources)
+set(BOREALIS_RESOURCES ${BOREALIS_DIR}/resources)
+set(STAGE_COMMANDS
+    COMMAND ${CMAKE_COMMAND} -E rm -rf ${STAGED_RESOURCES}
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/resources ${STAGED_RESOURCES}
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOREALIS_RESOURCES}/material ${STAGED_RESOURCES}/material
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOREALIS_RESOURCES}/img/sys ${STAGED_RESOURCES}/img/sys
+    COMMAND ${CMAKE_COMMAND} -E copy ${BOREALIS_RESOURCES}/i18n/en-US/hints.json ${STAGED_RESOURCES}/i18n/en-US/hints.json)
+if (PLATFORM_DESKTOP)
+    # The Switch uses its system font. The desktop needs a font file.
+    list(APPEND STAGE_COMMANDS
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOREALIS_RESOURCES}/font ${STAGED_RESOURCES}/font)
+endif ()
+add_custom_target(${PROJECT_NAME}.resources ${STAGE_COMMANDS} VERBATIM)
+add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}.resources)
+
+if (PLATFORM_SWITCH)
+    add_custom_target(${PROJECT_NAME}.nro ALL DEPENDS ${PROJECT_NAME}
+        COMMAND ${NX_NACPTOOL_EXE} --create "chanswitch" "${PROJECT_AUTHOR}"
+            "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}" ${PROJECT_NAME}.nacp
+        COMMAND ${NX_ELF2NRO_EXE} ${PROJECT_NAME}.elf ${PROJECT_NAME}.nro
+            --icon=${PROJECT_ICON} --nacp=${PROJECT_NAME}.nacp --romfsdir=${STAGED_RESOURCES}
+        VERBATIM)
+endif ()

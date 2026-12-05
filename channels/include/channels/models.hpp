@@ -1,0 +1,165 @@
+// Data models for the Channels DVR HTTP API.
+//
+// The /api/v1 endpoints use snake_case names and Unix milliseconds.
+// The /devices and /dvr endpoints use PascalCase names and Unix seconds.
+// Refer to docs/channels-dvr-api.md for the endpoints.
+
+#pragma once
+
+#include <cstdint>
+#include <map>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace channels {
+
+// GET /status
+struct ServerStatus {
+    std::string name;
+    std::string version;
+    std::string os;
+    std::string arch;
+    std::string subscription;
+    int local_port = 0;
+    std::map<std::string, bool> features;
+};
+
+// GET /dvr. This is a subset of the fields.
+struct DvrStatus {
+    bool enabled = false;
+    std::string status;  // For example "running".
+    bool busy = false;
+    int clients = 0;
+    int files = 0;
+    int jobs = 0;
+    // The key is the activity name. The value is a text that a person can read.
+    std::map<std::string, std::string> activity;
+};
+
+// GET /api/v1/channels
+struct Channel {
+    std::string id;
+    std::string number;  // The guide number, for example "4.1". Use it to make a live stream URI.
+    std::string name;
+    std::string logo_url;
+    std::string source_name;
+    std::string station_id;
+    bool hd = false;
+    bool hidden = false;
+};
+
+// GET /api/v1/shows
+struct Show {
+    std::string id;
+    std::string name;
+    std::string summary;
+    std::string image_url;
+    std::optional<int> release_year;
+    std::vector<std::string> genres;
+    std::vector<std::string> categories;
+    std::vector<std::string> cast;
+    int episode_count = 0;
+    int number_unwatched = 0;
+    bool favorited = false;
+    int64_t last_recorded_at_ms = 0;
+    int64_t created_at_ms = 0;
+};
+
+// GET /api/v1/episodes. The id is also the DVR file identifier for playback.
+struct Episode {
+    std::string id;
+    std::string show_id;
+    std::string program_id;
+    std::string channel;
+    std::string title;
+    std::string episode_title;
+    std::string event_title;
+    std::optional<int> season_number;
+    std::optional<int> episode_number;
+    std::string summary;
+    std::string full_summary;
+    std::string content_rating;
+    std::string image_url;
+    std::string thumbnail_url;  // An absolute URI on the server.
+    double duration = 0;        // Seconds.
+    double playback_time = 0;   // The resume position, in seconds.
+    std::string original_air_date;
+    std::vector<std::string> genres;
+    std::vector<std::string> tags;
+    std::vector<std::string> categories;
+    std::vector<std::string> cast;
+    std::vector<std::string> directors;
+    // A flat list of start and end pairs, in seconds. Use commercial_breaks() to read them as pairs.
+    std::vector<double> commercials;
+    bool watched = false;
+    bool favorited = false;
+    bool completed = false;  // False while the recording continues.
+    bool processed = false;  // True when commercial detection is complete.
+    bool corrupted = false;
+    int64_t created_at_ms = 0;
+
+    // The commercial breaks as start and end pairs, in seconds. An odd last value is ignored.
+    std::vector<std::pair<double, double>> commercial_breaks() const;
+};
+
+// One airing of a program on a channel.
+struct Airing {
+    std::string source;   // For example "tms" or "placeholder".
+    std::string channel;  // The channel number.
+    int64_t time = 0;     // The start time, in Unix seconds.
+    int duration = 0;     // Seconds.
+    std::string title;
+    std::string episode_title;
+    std::string event_title;
+    std::string summary;
+    std::string image;
+    std::string series_id;
+    std::string program_id;
+    std::string movie_id;
+    std::optional<int> season_number;
+    std::optional<int> episode_number;
+    std::optional<int> release_year;
+    std::string content_rating;
+    std::vector<std::string> categories;
+    std::vector<std::string> genres;
+    std::vector<std::string> tags;
+    std::vector<std::string> cast;
+
+    int64_t ends_at() const { return time + duration; }
+    bool is_on_at(int64_t unix_seconds) const { return unix_seconds >= time && unix_seconds < ends_at(); }
+};
+
+struct GuideChannelInfo {
+    std::string number;
+    std::string name;
+    std::string call_sign;
+    std::string image;
+    std::string station;
+    bool hd = false;
+    bool hidden = false;
+};
+
+// GET /devices/ANY/guide: one channel and its airings.
+struct GuideChannel {
+    GuideChannelInfo channel;
+    std::vector<Airing> airings;
+};
+
+// GET /dvr/jobs: a scheduled recording.
+struct RecordingJob {
+    std::string id;
+    std::string name;
+    int64_t time = 0;  // The start time with padding, in Unix seconds.
+    int duration = 0;  // The length with padding, in seconds.
+    std::vector<std::string> channels;  // The channels that can record the airing, in order of preference.
+    std::string rule_id;
+    std::string file_id;  // Empty until the recording starts.
+    bool skipped = false;
+    bool failed = false;
+    std::string error;
+    std::optional<Airing> airing;
+};
+
+}  // namespace channels

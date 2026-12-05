@@ -21,20 +21,20 @@ An unknown path returns status 404 with the text body `404 not found`.
 
 ## Endpoints that the client uses
 
-| Endpoint | Returns | Client method |
+| Endpoint | Returns | Client method (`channels::Client`) |
 |---|---|---|
-| `GET /status` | Server name, version, features | `GetServerStatusAsync` |
-| `GET /dvr` | DVR state, disk use, counts, current activities | `GetDvrStatusAsync` |
-| `GET /api/v1/channels` | All channels, with hidden channels | `GetChannelsAsync` |
-| `GET /devices/ANY/guide?time={unix s}&duration={s}` | Guide: channels with airings | `GetGuideAsync` |
-| `GET /devices/ANY/guide/now` | The current airing of each channel | `GetGuideNowAsync` |
-| `GET /api/v1/shows` | Recorded shows | `GetShowsAsync` |
-| `GET /api/v1/shows/{id}` | One show | `GetShowAsync` |
-| `GET /api/v1/shows/{id}/episodes` | Episodes of a show, newest first | `GetShowEpisodesAsync` |
-| `GET /api/v1/episodes` | All recorded episodes | `GetEpisodesAsync` |
-| `GET /api/v1/episodes/{id}` | One episode | `GetEpisodeAsync` |
-| `GET /dvr/jobs` | Scheduled recordings | `GetRecordingJobsAsync` |
-| `GET /dvr/events/subscribe` | An event stream that stays open | `SubscribeEventsAsync` |
+| `GET /status` | Server name, version, features | `server_status` |
+| `GET /dvr` | DVR state, disk use, counts, current activities | `dvr_status` |
+| `GET /api/v1/channels` | All channels, with hidden channels | `channels` |
+| `GET /devices/ANY/guide?time={unix s}&duration={s}` | Guide: channels with airings | `guide` |
+| `GET /devices/ANY/guide/now` | The current airing of each channel | `guide_now` |
+| `GET /api/v1/shows` | Recorded shows | `shows` |
+| `GET /api/v1/shows/{id}` | One show | `show` |
+| `GET /api/v1/shows/{id}/episodes` | Episodes of a show, newest first | `show_episodes` |
+| `GET /api/v1/episodes` | All recorded episodes | `episodes` |
+| `GET /api/v1/episodes/{id}` | One episode | `episode` |
+| `GET /dvr/jobs` | Scheduled recordings | `recording_jobs` |
+| `GET /dvr/events/subscribe` | An event stream that stays open | Not yet |
 
 ### Guide
 
@@ -46,7 +46,7 @@ The event stream sends JSON objects one after the other, with no array and no se
 
 ### Episodes and commercials
 
-`commercials` is a flat list of start and end pairs, in seconds. `Episode.CommercialBreaks` gives the pairs. `playback_time` is the resume position, in seconds.
+`commercials` is a flat list of start and end pairs, in seconds. `Episode::commercial_breaks()` gives the pairs. `playback_time` is the resume position, in seconds.
 
 The episode `id` is also the DVR file identifier for playback.
 
