@@ -69,6 +69,8 @@ public:
     bool paused() const { return paused_; }
     bool idle() const { return idle_; }
     bool buffering() const { return buffering_; }
+    // True from load() until the stream opens or fails.
+    bool loading() const { return loading_; }
     double position() const { return position_; }  // Seconds. 0 when not known.
     double duration() const { return duration_; }  // Seconds. 0 when not known, for example for live TV.
     const std::string& lastError() const { return lastError_; }

@@ -155,6 +155,7 @@ PlayerView::~PlayerView()
 {
     MpvPlayer::instance().getEvent()->unsubscribe(playerSubscription);
     MpvPlayer::instance().stop();
+    ImageCache::instance().setPaused(false);
     brls::Application::getPlatform()->disableScreenDimming(false, "", "chanswitch");
 }
 
@@ -349,6 +350,7 @@ void PlayerView::draw(NVGcontext* vg, float x, float y, float width, float heigh
 
     // The video goes first, directly into the framebuffer. NanoVG draws the overlay on top later in the frame.
     player.render();
+    ImageCache::instance().setPaused(player.loading());
 
     // A live channel goes to its next program while it plays.
     const channels::Airing* airing = currentAiring();

@@ -47,5 +47,6 @@
     "watch_channel": "Watch the channel",
     "first_aired": "First aired",
     "cast": "With"
-  }
+  },
+  "applet_mode": "Applet mode: the network and memory are limited. For best results, hold R and start a game to open the app."
 }

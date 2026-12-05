@@ -32,6 +32,10 @@ namespace {
 // lines stay in a buffer and do not appear in the file.
 void set_log_file(const char* path)
 {
+    // Keep the log of the previous run as <path>.1, so a failure is not lost when the app starts again.
+    std::string previous = std::string(path) + ".1";
+    std::remove(previous.c_str());
+    std::rename(path, previous.c_str());
     std::FILE* log = std::fopen(path, "w+");
     if (!log) {
         return;
@@ -122,6 +126,15 @@ int main(int argc, char* argv[])
     }
 
     brls::Application::createWindow("main/title"_i18n);
+#ifdef __SWITCH__
+    // In applet mode (from the album), the app has little memory and only 2 network sessions.
+    if (brls::Application::getPlatform()->isApplicationMode()) {
+        brls::Logger::info("Application mode: 12 network sessions");
+    } else {
+        brls::Logger::warning("Applet mode: 2 network sessions. Start the app from a game for better results.");
+        brls::sync([]() { brls::Application::notify("main/applet_mode"_i18n); });
+    }
+#endif
     brls::Application::getPlatform()->setThemeVariant(brls::ThemeVariant::DARK);
     brls::Application::setGlobalQuit(true);
 

@@ -27,6 +27,10 @@ public:
     // "w" and "h" values. Plain HTTP removes the need for TLS certificates on the Switch.
     static std::string sized(const std::string& url, int width, int height);
 
+    // Stops new downloads while true. The player pauses them while a stream opens: on the Switch,
+    // the network has few sessions, and a download can make the stream wait.
+    void setPaused(bool paused);
+
 private:
     ImageCache();
     static void* workerEntry(void* self);
@@ -46,6 +50,7 @@ private:
     std::mutex mutex;
     std::condition_variable wake;
     std::deque<std::string> queue;
+    bool paused = false;
 };
 
 // A view that shows an image from a URL. It fills its frame and cuts the edges that do not fit.

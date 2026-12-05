@@ -9,7 +9,9 @@
 namespace chanswitch {
 namespace {
 
-constexpr int kWorkers = 3;
+// In applet mode, Borealis asks for only 2 network sessions. One worker leaves one for the player.
+constexpr int kWorkersApplication = 3;
+constexpr int kWorkersApplet = 1;
 // The most textures to keep. A guide logo at 120x90 uses about 43 KB of GPU memory.
 constexpr size_t kMaxTextures = 400;
 // A texture that no view used for this time can go.
@@ -30,7 +32,8 @@ ImageCache::ImageCache()
 {
     // pthreads, as Borealis and Switchfin use on the Switch. The main thread did not come back from
     // std::thread on the Switch.
-    for (int i = 0; i < kWorkers; i++) {
+    int workers = brls::Application::getPlatform()->isApplicationMode() ? kWorkersApplication : kWorkersApplet;
+    for (int i = 0; i < workers; i++) {
         pthread_t thread;
         if (pthread_create(&thread, nullptr, &ImageCache::workerEntry, this) == 0) {
             pthread_detach(thread);
@@ -57,6 +60,20 @@ std::string ImageCache::sized(const std::string& url, int width, int height)
         result.erase(query);
     }
     return result + "?w=" + std::to_string(width) + "&h=" + std::to_string(height);
+}
+
+void ImageCache::setPaused(bool value)
+{
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (paused == value) {
+            return;
+        }
+        paused = value;
+    }
+    if (!value) {
+        wake.notify_all();
+    }
 }
 
 int ImageCache::texture(const std::string& url)
@@ -94,11 +111,14 @@ void* ImageCache::workerEntry(void* self)
 void ImageCache::worker()
 {
     channels::CurlTransport transport;
+    // An image is small. A slow download must not hold a network session for long.
+    transport.connect_timeout_seconds = 5;
+    transport.timeout_seconds = 15;
     while (true) {
         std::string url;
         {
             std::unique_lock<std::mutex> lock(mutex);
-            wake.wait(lock, [this]() { return !queue.empty(); });
+            wake.wait(lock, [this]() { return !queue.empty() && !paused; });
             // The newest request first: it is most probably on the screen.
             url = queue.back();
             queue.pop_back();

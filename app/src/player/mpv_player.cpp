@@ -231,7 +231,7 @@ void MpvPlayer::processEvents()
             static const char* reasons[] = {"end of stream", "", "stopped", "quit", "error", "redirect"};
             int reason = (int)end->reason;
             brls::Logger::info("mpv: stream closed: {}", reason >= 0 && reason < 6 ? reasons[reason] : "unknown");
-            if (end->reason == MPV_END_FILE_REASON_ERROR) {
+            if (end->reason == MPV_END_FILE_REASON_ERROR || end->reason == MPV_END_FILE_REASON_EOF) {
                 loading_ = false;
             }
             if (end->reason == MPV_END_FILE_REASON_EOF) {
@@ -283,7 +283,11 @@ void MpvPlayer::load(const std::string& url, double startSeconds)
     setPaused(false);
 }
 
-void MpvPlayer::stop() { command({"stop"}); }
+void MpvPlayer::stop()
+{
+    loading_ = false;
+    command({"stop"});
+}
 
 void MpvPlayer::setPaused(bool paused)
 {
