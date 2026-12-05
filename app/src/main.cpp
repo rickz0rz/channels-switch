@@ -22,6 +22,7 @@
 #include "ui/style.hpp"
 #include "view/guide_grid.hpp"
 #include "view/guide_view.hpp"
+#include "view/recordings_list.hpp"
 
 using namespace brls::literals;
 
@@ -64,6 +65,7 @@ static void scheduleTestInput()
         {"right", brls::BUTTON_NAV_RIGHT}, {"a", brls::BUTTON_A},         {"b", brls::BUTTON_B},
         {"x", brls::BUTTON_X},           {"y", brls::BUTTON_Y},           {"lb", brls::BUTTON_LB},
         {"rb", brls::BUTTON_RB},         {"plus", brls::BUTTON_START},
+        {"minus", brls::BUTTON_BACK},
     };
     long when = 5000;
     std::string list = value;
@@ -144,6 +146,7 @@ int main(int argc, char* argv[])
     brls::Application::registerXMLView("RemoteImage", chanswitch::RemoteImage::create);
     brls::Application::registerXMLView("GuideGrid", chanswitch::GuideGrid::create);
     brls::Application::registerXMLView("GuideView", chanswitch::GuideView::create);
+    brls::Application::registerXMLView("RecordingsList", chanswitch::RecordingsList::create);
 
     brls::Application::pushActivity(new MainActivity());
     if (const auto& url = chanswitch::config().play_url; !url.empty()) {

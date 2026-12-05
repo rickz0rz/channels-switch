@@ -168,6 +168,7 @@ void PlayerView::play(size_t index)
     const auto& item = queue.items[index];
     MpvPlayer::instance().load(item.url, item.startSeconds);
     shownAiringTime = -1;
+    lastPosition = -1;
     updateInfo();
     showOsd();
 }
@@ -210,11 +211,11 @@ void PlayerView::updateInfo()
     shownAiringTime = airing ? airing->time : 0;
 
     if (airing == nullptr) {
-        image->setUrl("");
-        image->setVisibility(brls::Visibility::GONE);
+        image->setUrl(item.image);
+        image->setVisibility(item.image.empty() ? brls::Visibility::GONE : brls::Visibility::VISIBLE);
         title->setText(item.title);
         subtitle->setText(item.subtitle);
-        summary->setText("");
+        summary->setText(shortSummary(item.summary));
         return;
     }
 
@@ -297,6 +298,10 @@ void PlayerView::openOptions()
         audio,
         "main/player/technical_info"_i18n + ": " + (showTechnicalInfo ? "main/player/on"_i18n : "main/player/off"_i18n),
     };
+    if (!queue.items[queue.index].commercials.empty()) {
+        items.push_back("main/player/skip_commercials"_i18n + ": " +
+                        (commercialSkip ? "main/player/on"_i18n : "main/player/off"_i18n));
+    }
     auto* dropdown = new brls::Dropdown("main/player/options"_i18n, items, [this](int selected) {
         switch (selected) {
         case 0:
@@ -309,6 +314,9 @@ void PlayerView::openOptions()
         case 2:
             showTechnicalInfo = !showTechnicalInfo;
             technicalInfoTime = 0;
+            break;
+        case 3:
+            commercialSkip = !commercialSkip;
             break;
         default:
             break;
@@ -351,6 +359,8 @@ void PlayerView::draw(NVGcontext* vg, float x, float y, float width, float heigh
     // The video goes first, directly into the framebuffer. NanoVG draws the overlay on top later in the frame.
     player.render();
     ImageCache::instance().setPaused(player.loading());
+
+    skipCommercials();
 
     // A live channel goes to its next program while it plays.
     const channels::Airing* airing = currentAiring();
@@ -453,11 +463,59 @@ void PlayerView::drawProgress(NVGcontext* vg)
     nvgFillColor(vg, style::progress());
     nvgFill(vg);
 
+    // The commercial breaks of a recording show in yellow.
+    if (!item.live && player.duration() > 0) {
+        for (const auto& [start, end] : item.commercials) {
+            float left = x + w * (float)std::clamp(start / player.duration(), 0.0, 1.0);
+            float right = x + w * (float)std::clamp(end / player.duration(), 0.0, 1.0);
+            nvgBeginPath(vg);
+            nvgRect(vg, left, y, std::max(right - left, 2.0f), h);
+            nvgFillColor(vg, nvgRGBA(255, 205, 80, 210));
+            nvgFill(vg);
+        }
+    }
+
     // A marker shows the position.
     nvgBeginPath(vg);
     nvgRoundedRect(vg, x + w * (float)fraction - 2, y - 8, 4, h + 16, 2);
     nvgFillColor(vg, style::text());
     nvgFill(vg);
+}
+
+void PlayerView::skipCommercials()
+{
+    auto& player = MpvPlayer::instance();
+    const auto& item = queue.items[queue.index];
+    if (item.live || item.commercials.empty() || player.loading()) {
+        return;
+    }
+    double position = player.position();
+    if (position <= 0) {
+        return;  // mpv does not know the position yet.
+    }
+    double previous = lastPosition;
+    lastPosition = position;
+    if (!commercialSkip) {
+        return;
+    }
+    // Skip a break when normal playback goes into it, or when playback starts in it. A seek moves
+    // more than 2 seconds, so the user can seek into a break to watch it.
+    bool firstPosition = previous < 0;
+    bool playing = !firstPosition && position > previous && position - previous < 2;
+    for (const auto& [start, end] : item.commercials) {
+        if (position < start || position >= end - 1) {
+            continue;
+        }
+        bool entered = playing && previous < start + 0.5;
+        bool startedInside = firstPosition && item.startSeconds <= start + 0.5;
+        if (entered || startedInside) {
+            brls::Logger::info("Skip the commercial break from {:.0f} s to {:.0f} s", start, end);
+            player.seekAbsolute(end);
+            lastPosition = end;
+            brls::Application::notify("main/player/skipped"_i18n);
+        }
+        return;
+    }
 }
 
 PlayerActivity::PlayerActivity(PlayQueue queue)

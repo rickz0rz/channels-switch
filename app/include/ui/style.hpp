@@ -39,6 +39,9 @@ std::string longDate(const std::string& isoDate);
 // The title, or the event title for sports when the title is empty.
 std::string displayTitle(const channels::Airing& airing);
 
+// Adds a small rounded label ("chip") with the text to the box.
+void addChip(brls::Box* box, const std::string& text, NVGcolor background, NVGcolor textColor);
+
 // Draws text in one line, and cuts it with "..." when it is wider than maxWidth.
 // Set the font, the size and the alignment before the call.
 void drawFittedText(NVGcontext* vg, float x, float y, float maxWidth, const std::string& text);

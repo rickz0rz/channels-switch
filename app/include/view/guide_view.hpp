@@ -22,7 +22,6 @@ private:
     void updateHeader();
     void watch(size_t row);
     void showDetails(size_t row, const channels::Airing& airing);
-    void addChip(const std::string& text, NVGcolor background, NVGcolor textColor);
 
     bool loadingMore = false;
 

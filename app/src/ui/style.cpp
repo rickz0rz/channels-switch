@@ -112,4 +112,20 @@ void drawFittedText(NVGcontext* vg, float x, float y, float maxWidth, const std:
     nvgText(vg, x, y, shown.c_str(), nullptr);
 }
 
+void addChip(brls::Box* box, const std::string& text, NVGcolor background, NVGcolor textColor)
+{
+    auto* chip = new brls::Box(brls::Axis::ROW);
+    chip->setBackgroundColor(background);
+    chip->setCornerRadius(4);
+    chip->setPadding(3, 10, 3, 10);
+    chip->setMarginRight(10);
+    auto* label = new brls::Label();
+    label->setFontSize(16);
+    label->setTextColor(textColor);
+    label->setText(text);
+    label->setSingleLine(true);
+    chip->addView(label);
+    box->addView(chip);
+}
+
 }  // namespace chanswitch::style

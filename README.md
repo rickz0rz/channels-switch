@@ -4,7 +4,7 @@ A Channels DVR client for the Nintendo Switch. The UI uses [Borealis](https://gi
 
 ## Status
 
-The app shows the guide of a Channels DVR server. Select a channel to watch it. Select a program to see its details. The player uses [mpv](https://mpv.io/).
+The app shows the guide of a Channels DVR server. Select a channel to watch it. Select a program to see its details. Press − to watch recordings. The player uses [mpv](https://mpv.io/).
 
 ## Folders
 
@@ -116,7 +116,19 @@ In the guide:
 | X | Watch the channel of the focused row. |
 | L, R | Go up or down one page. |
 | Y | Get the guide again. |
+| − | Open the recordings. |
 | + | Exit. |
+
+In the recordings:
+
+| Button | Function |
+|---|---|
+| D-pad | Move in the list. Right goes from a show to its episodes. |
+| A | On a show: go to its episodes. On an episode: play it from the saved position. |
+| X | Play the episode from the start. |
+| L, R | Go up or down one page. |
+| Y | Get the recordings again. |
+| B | Go back to the guide. |
 
 In the player:
 
@@ -124,13 +136,15 @@ In the player:
 |---|---|
 | A | Pause or continue. |
 | B | Close the player. |
-| X | Open the options: captions, audio track and technical info. |
-| Up, down | Go to the next or the previous channel. |
+| X | Open the options: captions, audio track, technical info and the commercial skip. |
+| Up, down | Go to the next or the previous channel or episode. |
 | Left, right | Go back 10 seconds or forward 30 seconds. This works only for recordings. |
+
+The progress bar of a recording shows the commercial breaks in yellow. The player skips a break when playback goes into it. To watch a break, seek into it, or set "Skip commercials" to Off in the options. The app does not send the watch position to the server.
 
 ## Test with button input on macOS
 
-The `CHANSWITCH_TEST_INPUT` environment variable presses buttons after the start. Use it to test screens without a controller. The value is a list of `up`, `down`, `left`, `right`, `a`, `b`, `x`, `y`, `lb`, `rb`, `plus` and `wait`. The first button comes after 5 seconds. Each other button comes 0.5 seconds later. `wait` adds 1 second.
+The `CHANSWITCH_TEST_INPUT` environment variable presses buttons after the start. Use it to test screens without a controller. The value is a list of `up`, `down`, `left`, `right`, `a`, `b`, `x`, `y`, `lb`, `rb`, `plus`, `minus` and `wait`. The first button comes after 5 seconds. Each other button comes 0.5 seconds later. `wait` adds 1 second.
 
 ```sh
 CHANSWITCH_TEST_INPUT="down,down,right,a" ./chanswitch -s http://<server>:8089

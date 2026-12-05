@@ -1,0 +1,38 @@
+// The recordings screen: details of the focused show or episode at the top, and the list below.
+
+#pragma once
+
+#include <borealis.hpp>
+
+#include "ui/image_cache.hpp"
+#include "view/recordings_list.hpp"
+
+namespace chanswitch {
+
+class RecordingsView : public brls::Box {
+public:
+    RecordingsView();
+    static brls::View* create() { return new RecordingsView(); }
+
+private:
+    // Gets the shows and the episodes on a background thread, then shows them.
+    void load();
+    void showMessage(const std::string& text);
+    void updateHeader();
+    void play(size_t show, size_t episode, bool fromStart);
+
+    BRLS_BIND(RemoteImage, image, "recordings/image");
+    BRLS_BIND(brls::Label, title, "recordings/title");
+    BRLS_BIND(brls::Label, subtitle, "recordings/subtitle");
+    BRLS_BIND(brls::Box, chips, "recordings/chips");
+    BRLS_BIND(brls::Label, summary, "recordings/summary");
+    BRLS_BIND(brls::Label, status, "recordings/status");
+    BRLS_BIND(RecordingsList, list, "recordings/list");
+};
+
+class RecordingsActivity : public brls::Activity {
+public:
+    brls::View* createContentView() override;
+};
+
+}  // namespace chanswitch

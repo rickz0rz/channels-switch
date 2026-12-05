@@ -22,6 +22,11 @@ struct PlayItem {
     std::string logo;
     // For live TV: the guide of the channel. The overlay shows the airing that is on now.
     std::vector<channels::Airing> airings;
+    // For a recording: the image and the summary for the overlay, and the commercial breaks as
+    // start and end times in seconds.
+    std::string image;
+    std::string summary;
+    std::vector<std::pair<double, double>> commercials;
 };
 
 // The items that the player can change between. For live TV, these are the channels, and the
@@ -48,6 +53,8 @@ private:
     void updateTimes();
     void updateTechnicalInfo();
     void drawProgress(NVGcontext* vg);
+    // Jumps over a commercial break when normal playback goes into one.
+    void skipCommercials();
     void drawTechnicalInfo(NVGcontext* vg, float x, float y);
     void openOptions();
     void openAudioTracks();
@@ -58,6 +65,8 @@ private:
     brls::Time osdHideTime = 0;
     brls::Time technicalInfoTime = 0;
     bool showTechnicalInfo = false;
+    bool commercialSkip = true;
+    double lastPosition = -1;
     std::vector<std::string> technicalInfo;
     int64_t shownAiringTime = -1;
     brls::Event<PlayerEvent>::Subscription playerSubscription;

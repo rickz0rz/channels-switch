@@ -7,6 +7,7 @@
 #include "activity/program_activity.hpp"
 #include "app_config.hpp"
 #include "ui/style.hpp"
+#include "view/recordings_view.hpp"
 
 using namespace brls::literals;
 
@@ -76,6 +77,10 @@ GuideView::GuideView()
 
     this->registerAction("main/guide/refresh"_i18n, brls::BUTTON_Y, [this](brls::View*) {
         this->load();
+        return true;
+    });
+    this->registerAction("main/recordings/title"_i18n, brls::BUTTON_BACK, [](brls::View*) {
+        brls::Application::pushActivity(new RecordingsActivity(), brls::TransitionAnimation::NONE);
         return true;
     });
 
@@ -161,22 +166,6 @@ void GuideView::loadMore(int64_t from)
     });
 }
 
-void GuideView::addChip(const std::string& text, NVGcolor background, NVGcolor textColor)
-{
-    auto* box = new brls::Box(brls::Axis::ROW);
-    box->setBackgroundColor(background);
-    box->setCornerRadius(4);
-    box->setPadding(3, 10, 3, 10);
-    box->setMarginRight(10);
-    auto* label = new brls::Label();
-    label->setFontSize(16);
-    label->setTextColor(textColor);
-    label->setText(text);
-    label->setSingleLine(true);
-    box->addView(label);
-    chips->addView(box);
-}
-
 void GuideView::updateHeader()
 {
     const auto& rows = grid->getRows();
@@ -217,10 +206,10 @@ void GuideView::updateHeader()
 
     for (const auto& tag : airing->tags) {
         bool isNew = tag == "New" || tag.find("Premiere") != std::string::npos;
-        addChip(tag, isNew ? style::chipNew() : style::chip(), style::text());
+        style::addChip(chips, tag, isNew ? style::chipNew() : style::chip(), style::text());
     }
     if (!airing->content_rating.empty()) {
-        addChip(airing->content_rating, style::chipRating(), style::textOnFocused());
+        style::addChip(chips, airing->content_rating, style::chipRating(), style::textOnFocused());
     }
     summary->setText(shortSummary(airing->summary));
 }

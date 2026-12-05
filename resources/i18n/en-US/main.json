@@ -28,7 +28,11 @@
       "audio": "Audio",
       "bitrate": "Bit rate (video / audio)",
       "cache": "Cache"
-    }
+    },
+    "skip_commercials": "Skip commercials",
+    "skipped": "Commercial skipped",
+    "next_episode": "Next episode",
+    "previous_episode": "Previous episode"
   },
   "guide": {
     "loading": "Loading the guide...",
@@ -48,5 +52,19 @@
     "first_aired": "First aired",
     "cast": "With"
   },
-  "applet_mode": "Applet mode: the network and memory are limited. For best results, hold R and start a game to open the app."
+  "applet_mode": "Applet mode: the network and memory are limited. For best results, hold R and start a game to open the app.",
+  "recordings": {
+    "title": "Recordings",
+    "loading": "Loading the recordings...",
+    "empty": "The server has no recordings.",
+    "error": "Cannot get the recordings from the server.",
+    "play": "Play",
+    "from_start": "Play from start",
+    "minutes": "min",
+    "minutes_left": "min left",
+    "recording": "Recording now",
+    "episodes": "episodes",
+    "unwatched": "unwatched",
+    "recorded": "Recorded"
+  }
 }
