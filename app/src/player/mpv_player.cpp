@@ -214,17 +214,26 @@ void MpvPlayer::processEvents()
         case MPV_EVENT_START_FILE:
             lastError_.clear();
             buffering_ = true;
+            brls::Logger::info("mpv: opening, {} ms after the load", (brls::getCPUTimeUsec() - loadStartUs_) / 1000);
             break;
 
         case MPV_EVENT_FILE_LOADED:
             buffering_ = false;
-            brls::Logger::info("mpv: playing {}", videoInfo());
+            loading_ = false;
+            brls::Logger::info("mpv: playing {}, {} ms after the load", videoInfo(),
+                               (brls::getCPUTimeUsec() - loadStartUs_) / 1000);
             event.fire(PlayerEvent::FileLoaded);
             break;
 
         case MPV_EVENT_END_FILE: {
             auto* end = static_cast<mpv_event_end_file*>(e->data);
             buffering_ = false;
+            static const char* reasons[] = {"end of stream", "", "stopped", "quit", "error", "redirect"};
+            int reason = (int)end->reason;
+            brls::Logger::info("mpv: stream closed: {}", reason >= 0 && reason < 6 ? reasons[reason] : "unknown");
+            if (end->reason == MPV_END_FILE_REASON_ERROR) {
+                loading_ = false;
+            }
             if (end->reason == MPV_END_FILE_REASON_EOF) {
                 event.fire(PlayerEvent::Ended);
             } else if (end->reason == MPV_END_FILE_REASON_ERROR) {
@@ -254,6 +263,9 @@ void MpvPlayer::command(std::initializer_list<const char*> args)
 void MpvPlayer::load(const std::string& url, double startSeconds)
 {
     brls::Logger::info("mpv: load {} at {:.0f} s", url, startSeconds);
+    loading_ = true;
+    loadStartUs_ = brls::getCPUTimeUsec();
+    nextLoadReportUs_ = loadStartUs_ + 5 * 1000 * 1000;
     position_ = 0;
     duration_ = 0;
     lastError_.clear();
@@ -378,8 +390,20 @@ std::string MpvPlayer::videoInfo()
     return info;
 }
 
+void MpvPlayer::reportSlowLoad()
+{
+    if (!loading_ || brls::getCPUTimeUsec() < nextLoadReportUs_) {
+        return;
+    }
+    nextLoadReportUs_ += 5 * 1000 * 1000;
+    brls::Logger::warning("mpv: still opening after {} s. Idle: {}, cache: {}, network speed: {}",
+                          (brls::getCPUTimeUsec() - loadStartUs_) / 1000000, displayProperty("idle-active"),
+                          displayProperty("demuxer-cache-state/cache-end"), displayProperty("cache-speed"));
+}
+
 void MpvPlayer::render()
 {
+    reportSlowLoad();
     if (!renderContext) {
         return;
     }

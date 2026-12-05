@@ -82,6 +82,8 @@ private:
     void init();
     void shutdown();
     void processEvents();
+    // Logs a line every 5 seconds while a load does not finish.
+    void reportSlowLoad();
     void command(std::initializer_list<const char*> args);
 
     static void onWakeup(void* self);
@@ -96,6 +98,11 @@ private:
     double position_ = 0;
     double duration_ = 0;
     std::string lastError_;
+
+    // The state of the current load, for the log.
+    bool loading_ = false;
+    brls::Time loadStartUs_ = 0;
+    brls::Time nextLoadReportUs_ = 0;
 
     brls::Event<PlayerEvent> event;
 };
