@@ -1,0 +1,72 @@
+// Downloads images on worker threads and keeps them as NanoVG textures.
+//
+// Call all functions on the UI thread. A view asks for its texture in each frame. The cache deletes
+// the textures that no view used for some time, so a texture stays valid while a view draws it.
+
+#pragma once
+
+#include <borealis.hpp>
+#include <condition_variable>
+#include <deque>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <unordered_map>
+
+namespace chanswitch {
+
+class ImageCache {
+public:
+    static ImageCache& instance();
+
+    // The texture for the URL. Returns 0 while the image loads, or when it did not load.
+    // The first call starts the download.
+    int texture(const std::string& url);
+
+    // The URL with plain HTTP and the given size. The guide images come from a server that accepts
+    // "w" and "h" values. Plain HTTP removes the need for TLS certificates on the Switch.
+    static std::string sized(const std::string& url, int width, int height);
+
+private:
+    ImageCache();
+    static void* workerEntry(void* self);
+    void worker();
+    void evict();
+
+    enum class State { Loading, Ready, Failed };
+    struct Entry {
+        State state = State::Loading;
+        int texture = 0;
+        brls::Time lastUse = 0;
+    };
+
+    std::unordered_map<std::string, Entry> entries;
+
+    // Shared with the workers.
+    std::mutex mutex;
+    std::condition_variable wake;
+    std::deque<std::string> queue;
+};
+
+// A view that shows an image from a URL. It fills its frame and cuts the edges that do not fit.
+class RemoteImage : public brls::View {
+public:
+    RemoteImage();
+    void setUrl(const std::string& url);
+    void setCornerRadius(float radius) { cornerRadius = radius; }
+    void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style,
+              brls::FrameContext* ctx) override;
+    static brls::View* create() { return new RemoteImage(); }
+
+private:
+    std::string url;
+    float cornerRadius = 6;
+};
+
+// Draws a texture that fills the rectangle and keeps its aspect ratio ("cover").
+void drawImageCover(NVGcontext* vg, int texture, float x, float y, float width, float height, float radius,
+                    float alpha = 1.0f);
+// Draws a texture inside the rectangle and keeps its aspect ratio ("contain").
+void drawImageContain(NVGcontext* vg, int texture, float x, float y, float width, float height, float alpha = 1.0f);
+
+}  // namespace chanswitch

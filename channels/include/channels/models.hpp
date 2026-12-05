@@ -114,6 +114,7 @@ struct Airing {
     std::string episode_title;
     std::string event_title;
     std::string summary;
+    std::string original_date;  // For example "1965-11-12". Empty when not known.
     std::string image;
     std::string series_id;
     std::string program_id;

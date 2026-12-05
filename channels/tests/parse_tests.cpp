@@ -85,6 +85,18 @@ TEST_CASE("guide reads PascalCase channels and airings")
     CHECK_FALSE(a.is_on_at(a.ends_at()));
 }
 
+TEST_CASE("guide reads the original date and ignores the Raw object")
+{
+    auto guide = parse::guide(read_fixture("guide.json"));
+    CHECK(guide.at(0).airings.at(0).original_date == "1965-11-12");
+
+    auto withRaw = parse::guide(R"([{"Channel": {"Number": "9"}, "Airings": [
+        {"Title": "Real", "Raw": {"Title": "Other", "program": {"tmsId": "x"}}, "Time": 10}]}])");
+    REQUIRE(withRaw.at(0).airings.size() == 1);
+    CHECK(withRaw[0].airings[0].title == "Real");
+    CHECK(withRaw[0].airings[0].time == 10);
+}
+
 TEST_CASE("guide reads null lists as empty lists")
 {
     // guide-now.json has "Directors": null, "Cast": null and "Tags": null.

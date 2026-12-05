@@ -1,0 +1,87 @@
+<brls:Box
+    width="auto"
+    height="auto"
+    axis="column"
+    paddingLeft="40"
+    paddingRight="40"
+    paddingTop="26">
+
+    <brls:Box
+        width="auto"
+        height="196"
+        axis="row">
+
+        <RemoteImage
+            id="guide/image"
+            width="320"
+            height="180" />
+
+        <brls:Box
+            width="auto"
+            height="auto"
+            grow="1"
+            axis="column"
+            marginLeft="28">
+
+            <brls:Box
+                width="auto"
+                height="auto"
+                axis="row"
+                alignItems="center">
+
+                <brls:Label
+                    id="guide/title"
+                    width="auto"
+                    height="auto"
+                    grow="1"
+                    fontSize="32"
+                    singleLine="true"
+                    text="" />
+            </brls:Box>
+
+            <brls:Label
+                id="guide/subtitle"
+                width="auto"
+                height="auto"
+                marginTop="4"
+                fontSize="20"
+                textColor="@theme/chanswitch/secondary_text"
+                singleLine="true"
+                text="" />
+
+            <brls:Box
+                id="guide/chips"
+                width="auto"
+                height="auto"
+                axis="row"
+                marginTop="10" />
+
+            <brls:Label
+                id="guide/summary"
+                width="auto"
+                height="auto"
+                marginTop="10"
+                fontSize="18"
+                text="" />
+
+        </brls:Box>
+
+    </brls:Box>
+
+    <brls:Label
+        id="guide/status"
+        width="auto"
+        height="auto"
+        marginTop="40"
+        horizontalAlign="center"
+        fontSize="22"
+        text="" />
+
+    <GuideGrid
+        id="guide/grid"
+        width="auto"
+        height="auto"
+        grow="1"
+        marginTop="6" />
+
+</brls:Box>

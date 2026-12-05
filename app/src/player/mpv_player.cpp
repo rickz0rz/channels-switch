@@ -292,6 +292,67 @@ void MpvPlayer::toggleCaptions()
     check(mpv_set_property_async(mpv, 0, "sub-visibility", MPV_FORMAT_FLAG, &flag), "set sub-visibility");
 }
 
+std::vector<Track> MpvPlayer::tracks(const std::string& type)
+{
+    std::vector<Track> result;
+    if (!mpv) {
+        return result;
+    }
+    mpv_node list;
+    if (mpv_get_property(mpv, "track-list", MPV_FORMAT_NODE, &list) < 0) {
+        return result;
+    }
+    if (list.format == MPV_FORMAT_NODE_ARRAY) {
+        for (int i = 0; i < list.u.list->num; i++) {
+            const mpv_node& item = list.u.list->values[i];
+            if (item.format != MPV_FORMAT_NODE_MAP) {
+                continue;
+            }
+            Track track;
+            std::string trackType;
+            for (int k = 0; k < item.u.list->num; k++) {
+                const char* key = item.u.list->keys[k];
+                const mpv_node& value = item.u.list->values[k];
+                if (value.format == MPV_FORMAT_STRING) {
+                    if (std::strcmp(key, "type") == 0) trackType = value.u.string;
+                    else if (std::strcmp(key, "title") == 0) track.title = value.u.string;
+                    else if (std::strcmp(key, "lang") == 0) track.language = value.u.string;
+                    else if (std::strcmp(key, "codec") == 0) track.codec = value.u.string;
+                } else if (value.format == MPV_FORMAT_INT64) {
+                    if (std::strcmp(key, "id") == 0) track.id = value.u.int64;
+                    else if (std::strcmp(key, "demux-channel-count") == 0) track.channels = (int)value.u.int64;
+                } else if (value.format == MPV_FORMAT_FLAG && std::strcmp(key, "selected") == 0) {
+                    track.selected = value.u.flag != 0;
+                }
+            }
+            if (trackType == type) {
+                result.push_back(std::move(track));
+            }
+        }
+    }
+    mpv_free_node_contents(&list);
+    return result;
+}
+
+void MpvPlayer::selectAudioTrack(int64_t id)
+{
+    if (!mpv) {
+        return;
+    }
+    check(mpv_set_property_async(mpv, 0, "aid", MPV_FORMAT_INT64, &id), "set aid");
+}
+
+std::string MpvPlayer::displayProperty(const char* name)
+{
+    if (!mpv) {
+        return "";
+    }
+    char* value = mpv_get_property_osd_string(mpv, name);
+    std::string result = value ? value : "";
+    mpv_free(value);
+    return result;
+}
+
 void MpvPlayer::seekRelative(double seconds)
 {
     std::string value = std::to_string(seconds);

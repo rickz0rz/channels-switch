@@ -6,7 +6,9 @@
 #include <string>
 #include <vector>
 
+#include "channels/models.hpp"
 #include "player/mpv_player.hpp"
+#include "ui/image_cache.hpp"
 
 namespace chanswitch {
 
@@ -16,6 +18,10 @@ struct PlayItem {
     std::string url;
     bool live = false;
     double startSeconds = 0;  // The resume position of a recording.
+    std::string channelLabel;  // For example "2.1  WAAA". Empty for a recording.
+    std::string logo;
+    // For live TV: the guide of the channel. The overlay shows the airing that is on now.
+    std::vector<channels::Airing> airings;
 };
 
 // The items that the player can change between. For live TV, these are the channels, and the
@@ -38,21 +44,34 @@ private:
     void changeItem(int delta);
     void showOsd();
     void close();
-    void updateLabels();
+    void updateInfo();
+    void updateTimes();
+    void updateTechnicalInfo();
     void drawProgress(NVGcontext* vg);
+    void drawTechnicalInfo(NVGcontext* vg, float x, float y);
+    void openOptions();
+    void openAudioTracks();
+    // The airing of the current live item that is on now, or null.
+    const channels::Airing* currentAiring() const;
 
     PlayQueue queue;
     brls::Time osdHideTime = 0;
+    brls::Time technicalInfoTime = 0;
+    bool showTechnicalInfo = false;
+    std::vector<std::string> technicalInfo;
+    int64_t shownAiringTime = -1;
     brls::Event<PlayerEvent>::Subscription playerSubscription;
 
     BRLS_BIND(brls::Box, osdTop, "player/osd_top");
     BRLS_BIND(brls::Box, osdBottom, "player/osd_bottom");
     BRLS_BIND(brls::Box, progress, "player/progress");
-    BRLS_BIND(brls::Label, title, "player/title");
-    BRLS_BIND(brls::Label, subtitle, "player/subtitle");
-    BRLS_BIND(brls::Label, status, "player/status");
     BRLS_BIND(brls::Label, position, "player/position");
     BRLS_BIND(brls::Label, duration, "player/duration");
+    BRLS_BIND(brls::Label, status, "player/status");
+    BRLS_BIND(RemoteImage, image, "player/image");
+    BRLS_BIND(brls::Label, title, "player/title");
+    BRLS_BIND(brls::Label, subtitle, "player/subtitle");
+    BRLS_BIND(brls::Label, summary, "player/summary");
 };
 
 class PlayerActivity : public brls::Activity {

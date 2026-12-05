@@ -4,7 +4,7 @@ A Channels DVR client for the Nintendo Switch. The UI uses [Borealis](https://gi
 
 ## Status
 
-The app shows the live TV channels of a server, with the program that is on now. Select a channel to watch it. The player uses [mpv](https://mpv.io/).
+The app shows the guide of a Channels DVR server. Select a channel to watch it. Select a program to see its details. The player uses [mpv](https://mpv.io/).
 
 ## Folders
 
@@ -107,12 +107,15 @@ Other arguments:
 
 ## Controls
 
-In the channel list:
+In the guide:
 
 | Button | Function |
 |---|---|
-| A | Watch the channel. |
-| Y | Get the channels again. |
+| D-pad | Move in the guide. Left from the first program goes to the channel. |
+| A | On a channel: watch it. On a program: show its details. |
+| X | Watch the channel of the focused row. |
+| L, R | Go up or down one page. |
+| Y | Get the guide again. |
 | + | Exit. |
 
 In the player:
@@ -121,9 +124,17 @@ In the player:
 |---|---|
 | A | Pause or continue. |
 | B | Close the player. |
-| X | Show or hide the captions. |
+| X | Open the options: captions, audio track and technical info. |
 | Up, down | Go to the next or the previous channel. |
 | Left, right | Go back 10 seconds or forward 30 seconds. This works only for recordings. |
+
+## Test with button input on macOS
+
+The `CHANSWITCH_TEST_INPUT` environment variable presses buttons after the start. Use it to test screens without a controller. The value is a list of `up`, `down`, `left`, `right`, `a`, `b`, `x`, `y`, `lb`, `rb` and `wait`. The first button comes after 5 seconds. Each other button comes 0.5 seconds later. `wait` adds 1 second.
+
+```sh
+CHANSWITCH_TEST_INPUT="down,down,right,a" ./chanswitch -s http://<server>:8089
+```
 
 ## Test in Ryujinx
 

@@ -1,7 +1,8 @@
 <brls:AppletFrame
     iconInterpolation="linear"
+    headerHidden="true"
     footerHidden="false">
 
-    <ChannelsView />
+    <GuideView />
 
 </brls:AppletFrame>

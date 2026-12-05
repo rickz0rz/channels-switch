@@ -8,30 +8,46 @@
         id="player/osd_top"
         width="auto"
         height="auto"
-        axis="column"
-        paddingTop="40"
-        paddingLeft="60"
-        paddingRight="60"
-        paddingBottom="40"
-        backgroundColor="#000000B0">
+        axis="row"
+        alignItems="center"
+        paddingTop="30"
+        paddingLeft="40"
+        paddingRight="40"
+        paddingBottom="30"
+        backgroundColor="#000000A0">
 
         <brls:Label
-            id="player/title"
-            width="auto"
+            id="player/position"
+            width="110"
             height="auto"
-            fontSize="30"
+            fontSize="20"
+            singleLine="true"
+            text="" />
+
+        <brls:Box
+            id="player/progress"
+            width="auto"
+            height="6"
+            grow="1"
+            marginLeft="12"
+            marginRight="12" />
+
+        <brls:Label
+            id="player/duration"
+            width="110"
+            height="auto"
+            fontSize="20"
+            horizontalAlign="right"
             singleLine="true"
             text="" />
 
         <brls:Label
-            id="player/subtitle"
             width="auto"
             height="auto"
-            marginTop="8"
-            fontSize="22"
-            textColor="@theme/chanswitch/secondary_text"
+            marginLeft="30"
+            fontSize="20"
             singleLine="true"
-            text="" />
+            text="@i18n/main/player/hints" />
 
     </brls:Box>
 
@@ -47,37 +63,50 @@
         id="player/osd_bottom"
         width="auto"
         height="auto"
-        axis="column"
-        paddingTop="30"
-        paddingLeft="60"
-        paddingRight="60"
-        paddingBottom="40"
-        backgroundColor="#000000B0">
+        axis="row"
+        alignItems="center"
+        paddingTop="24"
+        paddingLeft="40"
+        paddingRight="40"
+        paddingBottom="30"
+        backgroundColor="#000000B8">
 
-        <brls:Box
-            id="player/progress"
-            width="auto"
-            height="6"
-            marginBottom="14" />
+        <RemoteImage
+            id="player/image"
+            width="240"
+            height="135"
+            marginRight="24" />
 
         <brls:Box
             width="auto"
             height="auto"
-            axis="row"
-            justifyContent="spaceBetween">
+            grow="1"
+            axis="column">
 
             <brls:Label
-                id="player/position"
+                id="player/title"
                 width="auto"
                 height="auto"
-                fontSize="20"
+                fontSize="28"
+                singleLine="true"
                 text="" />
 
             <brls:Label
-                id="player/duration"
+                id="player/subtitle"
                 width="auto"
                 height="auto"
+                marginTop="4"
                 fontSize="20"
+                textColor="@theme/chanswitch/secondary_text"
+                singleLine="true"
+                text="" />
+
+            <brls:Label
+                id="player/summary"
+                width="auto"
+                height="auto"
+                marginTop="8"
+                fontSize="18"
                 text="" />
 
         </brls:Box>

@@ -11,12 +11,17 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
+#include <utility>
 #include <unistd.h>
 
 #include "activity/main_activity.hpp"
 #include "activity/player_activity.hpp"
 #include "app_config.hpp"
-#include "view/channels_view.hpp"
+#include "ui/image_cache.hpp"
+#include "ui/style.hpp"
+#include "view/guide_grid.hpp"
+#include "view/guide_view.hpp"
 
 using namespace brls::literals;
 
@@ -40,10 +45,53 @@ void set_log_file(const char* path)
 
 }  // namespace
 
+#ifndef __SWITCH__
+// Presses buttons from the CHANSWITCH_TEST_INPUT environment variable, for tests on the desktop.
+// The value is a list such as "down,down,right,a,wait,x". The first button comes after 5 seconds,
+// then one each half second. "wait" adds one second.
+static void scheduleTestInput()
+{
+    const char* value = std::getenv("CHANSWITCH_TEST_INPUT");
+    if (!value || !*value) {
+        return;
+    }
+    static const std::pair<const char*, brls::ControllerButton> names[] = {
+        {"up", brls::BUTTON_NAV_UP},     {"down", brls::BUTTON_NAV_DOWN}, {"left", brls::BUTTON_NAV_LEFT},
+        {"right", brls::BUTTON_NAV_RIGHT}, {"a", brls::BUTTON_A},         {"b", brls::BUTTON_B},
+        {"x", brls::BUTTON_X},           {"y", brls::BUTTON_Y},           {"lb", brls::BUTTON_LB},
+        {"rb", brls::BUTTON_RB},
+    };
+    long when = 5000;
+    std::string list = value;
+    size_t start = 0;
+    while (start <= list.size()) {
+        size_t end = list.find(',', start);
+        std::string name = list.substr(start, end == std::string::npos ? std::string::npos : end - start);
+        start = end == std::string::npos ? list.size() + 1 : end + 1;
+        if (name == "wait") {
+            when += 1000;
+            continue;
+        }
+        for (const auto& [key, button] : names) {
+            if (name == key) {
+                brls::delay(when, [button = button]() {
+                    brls::Logger::info("Test input: button {}", (int)button);
+                    brls::Application::onControllerButtonPressed(button, false);
+                });
+                when += 500;
+            }
+        }
+    }
+}
+#endif
+
 int main(int argc, char* argv[])
 {
     // Line buffering for stdout, so that nxlink and a terminal show each log line at once.
     std::setvbuf(stdout, nullptr, _IOLBF, 0);
+    // The image workers and the async tasks also write to the log. Without the lock, two threads
+    // can use the log file at the same time and crash in fflush.
+    brls::Logger::setThreadSafeLogging(true);
 
     for (int i = 1; i < argc; i++) {
         if (std::strcmp(argv[i], "-d") == 0) {
@@ -78,9 +126,11 @@ int main(int argc, char* argv[])
     brls::Application::setGlobalQuit(true);
 
     brls::Theme::getLightTheme().addColor("chanswitch/secondary_text", nvgRGB(110, 110, 110));
-    brls::Theme::getDarkTheme().addColor("chanswitch/secondary_text", nvgRGB(165, 165, 165));
+    chanswitch::style::applyTheme();
 
-    brls::Application::registerXMLView("ChannelsView", ChannelsView::create);
+    brls::Application::registerXMLView("RemoteImage", chanswitch::RemoteImage::create);
+    brls::Application::registerXMLView("GuideGrid", chanswitch::GuideGrid::create);
+    brls::Application::registerXMLView("GuideView", chanswitch::GuideView::create);
 
     brls::Application::pushActivity(new MainActivity());
     if (const auto& url = chanswitch::config().play_url; !url.empty()) {
@@ -88,6 +138,10 @@ int main(int argc, char* argv[])
         queue.items.push_back({url, "", url, false, 0});
         brls::Application::pushActivity(new chanswitch::PlayerActivity(std::move(queue)), brls::TransitionAnimation::NONE);
     }
+
+#ifndef __SWITCH__
+    scheduleTestInput();
+#endif
 
     while (brls::Application::mainLoop()) {
     }

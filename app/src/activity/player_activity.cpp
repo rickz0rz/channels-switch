@@ -3,15 +3,20 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <ctime>
+
+#include "ui/style.hpp"
 
 using namespace brls::literals;
 
 namespace chanswitch {
 namespace {
 
-constexpr brls::Time kOsdShowTimeUs = 4 * 1000 * 1000;
+constexpr brls::Time kOsdShowTimeUs = 5 * 1000 * 1000;
+constexpr brls::Time kTechnicalInfoRefreshUs = 500 * 1000;
 constexpr double kSeekBackSeconds = 10;
 constexpr double kSeekForwardSeconds = 30;
+constexpr size_t kMaxSummary = 220;
 
 std::string formatTime(double seconds)
 {
@@ -27,6 +32,51 @@ std::string formatTime(double seconds)
     }
     return text;
 }
+
+std::string shortSummary(const std::string& text)
+{
+    if (text.size() <= kMaxSummary) {
+        return text;
+    }
+    size_t cut = text.rfind(' ', kMaxSummary);
+    return text.substr(0, cut == std::string::npos ? kMaxSummary : cut) + "...";
+}
+
+std::string languageName(const std::string& code)
+{
+    static const std::pair<const char*, const char*> names[] = {
+        {"eng", "English"}, {"spa", "Spanish"},  {"fre", "French"}, {"fra", "French"},   {"por", "Portuguese"},
+        {"ger", "German"},  {"deu", "German"},   {"ita", "Italian"}, {"chi", "Chinese"}, {"zho", "Chinese"},
+        {"kor", "Korean"},  {"jpn", "Japanese"}, {"vie", "Vietnamese"}, {"rus", "Russian"},
+    };
+    for (const auto& [key, name] : names) {
+        if (code == key) {
+            return name;
+        }
+    }
+    return code;
+}
+
+std::string trackName(const Track& track)
+{
+    std::string name = track.title.empty() ? languageName(track.language) : track.title;
+    if (name.empty()) {
+        name = "main/player/track"_i18n + " " + std::to_string(track.id);
+    }
+    std::string detail = track.codec;
+    if (track.channels == 1) {
+        detail += " mono";
+    } else if (track.channels == 2) {
+        detail += " stereo";
+    } else if (track.channels == 6) {
+        detail += " 5.1";
+    } else if (track.channels > 0) {
+        detail += " " + std::to_string(track.channels) + "ch";
+    }
+    return detail.empty() ? name : name + " (" + detail + ")";
+}
+
+int64_t now() { return (int64_t)std::time(nullptr); }
 
 }  // namespace
 
@@ -47,15 +97,16 @@ PlayerView::PlayerView(PlayQueue queue)
         this->showOsd();
         return true;
     });
-    this->registerAction("main/player/captions"_i18n, brls::BUTTON_X, [this](brls::View*) {
-        MpvPlayer::instance().toggleCaptions();
-        this->showOsd();
+    this->registerAction("main/player/options"_i18n, brls::BUTTON_X, [this](brls::View*) {
+        this->openOptions();
         return true;
     });
+    // The navigation buttons include the D-pad and the left stick. An action on them also stops
+    // Borealis from trying to move the focus.
     this->registerAction(
-        "main/player/back"_i18n, brls::BUTTON_LEFT,
+        "main/player/back"_i18n, brls::BUTTON_NAV_LEFT,
         [this](brls::View*) {
-            if (MpvPlayer::instance().duration() > 0) {
+            if (MpvPlayer::instance().duration() > 0 && !this->queue.items[this->queue.index].live) {
                 MpvPlayer::instance().seekRelative(-kSeekBackSeconds);
             }
             this->showOsd();
@@ -63,9 +114,9 @@ PlayerView::PlayerView(PlayQueue queue)
         },
         true, true);
     this->registerAction(
-        "main/player/forward"_i18n, brls::BUTTON_RIGHT,
+        "main/player/forward"_i18n, brls::BUTTON_NAV_RIGHT,
         [this](brls::View*) {
-            if (MpvPlayer::instance().duration() > 0) {
+            if (MpvPlayer::instance().duration() > 0 && !this->queue.items[this->queue.index].live) {
                 MpvPlayer::instance().seekRelative(kSeekForwardSeconds);
             }
             this->showOsd();
@@ -74,14 +125,14 @@ PlayerView::PlayerView(PlayQueue queue)
         true, true);
     // Up selects the next channel in the list (a higher number), as on a TV remote.
     this->registerAction(
-        "main/player/next"_i18n, brls::BUTTON_UP,
+        "main/player/next"_i18n, brls::BUTTON_NAV_UP,
         [this](brls::View*) {
             this->changeItem(1);
             return true;
         },
         true);
     this->registerAction(
-        "main/player/previous"_i18n, brls::BUTTON_DOWN,
+        "main/player/previous"_i18n, brls::BUTTON_NAV_DOWN,
         [this](brls::View*) {
             this->changeItem(-1);
             return true;
@@ -115,7 +166,8 @@ void PlayerView::play(size_t index)
     queue.index = index;
     const auto& item = queue.items[index];
     MpvPlayer::instance().load(item.url, item.startSeconds);
-    updateLabels();
+    shownAiringTime = -1;
+    updateInfo();
     showOsd();
 }
 
@@ -138,21 +190,171 @@ void PlayerView::close()
     brls::sync([]() { brls::Application::popActivity(brls::TransitionAnimation::NONE); });
 }
 
-void PlayerView::updateLabels()
+const channels::Airing* PlayerView::currentAiring() const
 {
     const auto& item = queue.items[queue.index];
-    title->setText(item.title);
-    subtitle->setText(item.subtitle);
-    subtitle->setVisibility(item.subtitle.empty() ? brls::Visibility::GONE : brls::Visibility::VISIBLE);
+    int64_t t = now();
+    for (const auto& airing : item.airings) {
+        if (airing.is_on_at(t)) {
+            return &airing;
+        }
+    }
+    return nullptr;
 }
 
-void PlayerView::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style,
+void PlayerView::updateInfo()
+{
+    const auto& item = queue.items[queue.index];
+    const channels::Airing* airing = currentAiring();
+    shownAiringTime = airing ? airing->time : 0;
+
+    if (airing == nullptr) {
+        image->setUrl("");
+        image->setVisibility(brls::Visibility::GONE);
+        title->setText(item.title);
+        subtitle->setText(item.subtitle);
+        summary->setText("");
+        return;
+    }
+
+    image->setVisibility(brls::Visibility::VISIBLE);
+    image->setUrl(ImageCache::sized(airing->image, 480, 270));
+    title->setText(style::displayTitle(*airing));
+
+    std::vector<std::string> parts;
+    if (!item.channelLabel.empty()) {
+        parts.push_back(item.channelLabel);
+    }
+    if (!airing->episode_title.empty()) {
+        parts.push_back(airing->episode_title);
+    }
+    std::string numbers = style::seasonEpisode(*airing);
+    if (!numbers.empty()) {
+        parts.push_back(numbers);
+    } else if (!airing->original_date.empty()) {
+        parts.push_back(style::longDate(airing->original_date));
+    }
+    std::string line;
+    for (size_t i = 0; i < parts.size(); i++) {
+        line += (i ? "      " : "") + parts[i];
+    }
+    subtitle->setText(line);
+    summary->setText(shortSummary(airing->summary));
+}
+
+void PlayerView::updateTimes()
+{
+    auto& player = MpvPlayer::instance();
+    const auto& item = queue.items[queue.index];
+    if (item.live) {
+        const channels::Airing* airing = currentAiring();
+        if (airing) {
+            position->setText(style::clockTime(airing->time));
+            duration->setText(style::clockTime(airing->ends_at()));
+        } else {
+            position->setText("main/player/live"_i18n);
+            duration->setText("");
+        }
+    } else {
+        position->setText(formatTime(player.position()));
+        duration->setText(player.duration() > 0 ? formatTime(player.duration()) : "");
+    }
+}
+
+void PlayerView::updateTechnicalInfo()
+{
+    auto& player = MpvPlayer::instance();
+    auto value = [&player](const char* name) {
+        std::string text = player.displayProperty(name);
+        return text.empty() ? std::string("-") : text;
+    };
+    technicalInfo = {
+        "main/player/info/video"_i18n + ": " + value("video-codec"),
+        "main/player/info/size"_i18n + ": " + value("video-params/w") + " x " + value("video-params/h") + ", " +
+            value("container-fps") + " fps",
+        "main/player/info/decoder"_i18n + ": " + value("hwdec-current"),
+        "main/player/info/deinterlace"_i18n + ": " + value("deinterlace"),
+        "main/player/info/dropped"_i18n + ": " + value("decoder-frame-drop-count") + " / " + value("frame-drop-count"),
+        "main/player/info/audio"_i18n + ": " + value("audio-codec-name") + ", " + value("audio-params/hr-channels") +
+            " > " + value("audio-out-params/hr-channels"),
+        "main/player/info/bitrate"_i18n + ": " + value("video-bitrate") + " / " + value("audio-bitrate"),
+        "main/player/info/cache"_i18n + ": " + value("demuxer-cache-duration") + " s",
+    };
+}
+
+void PlayerView::openOptions()
+{
+    auto& player = MpvPlayer::instance();
+    std::string audio = "main/player/audio"_i18n;
+    for (const auto& track : player.tracks("audio")) {
+        if (track.selected) {
+            audio += ": " + trackName(track);
+        }
+    }
+    std::vector<std::string> items = {
+        "main/player/captions"_i18n + ": " + (player.captions() ? "main/player/on"_i18n : "main/player/off"_i18n),
+        audio,
+        "main/player/technical_info"_i18n + ": " + (showTechnicalInfo ? "main/player/on"_i18n : "main/player/off"_i18n),
+    };
+    auto* dropdown = new brls::Dropdown("main/player/options"_i18n, items, [this](int selected) {
+        switch (selected) {
+        case 0:
+            MpvPlayer::instance().toggleCaptions();
+            break;
+        case 1:
+            // Open the list of tracks after this menu closes.
+            brls::sync([this]() { this->openAudioTracks(); });
+            break;
+        case 2:
+            showTechnicalInfo = !showTechnicalInfo;
+            technicalInfoTime = 0;
+            break;
+        default:
+            break;
+        }
+    });
+    brls::Application::pushActivity(new brls::Activity(dropdown));
+}
+
+void PlayerView::openAudioTracks()
+{
+    auto tracks = MpvPlayer::instance().tracks("audio");
+    if (tracks.empty()) {
+        brls::Application::notify("main/player/no_audio"_i18n);
+        return;
+    }
+    std::vector<std::string> names;
+    int selectedIndex = 0;
+    for (size_t i = 0; i < tracks.size(); i++) {
+        names.push_back(trackName(tracks[i]));
+        if (tracks[i].selected) {
+            selectedIndex = (int)i;
+        }
+    }
+    auto* dropdown = new brls::Dropdown(
+        "main/player/audio"_i18n, names,
+        [tracks](int selected) {
+            if (selected >= 0 && selected < (int)tracks.size()) {
+                MpvPlayer::instance().selectAudioTrack(tracks[selected].id);
+            }
+        },
+        selectedIndex);
+    brls::Application::pushActivity(new brls::Activity(dropdown));
+}
+
+void PlayerView::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style drawStyle,
                       brls::FrameContext* ctx)
 {
     auto& player = MpvPlayer::instance();
 
-    // The video goes first, directly into the framebuffer. NanoVG draws the OSD on top later in the frame.
+    // The video goes first, directly into the framebuffer. NanoVG draws the overlay on top later in the frame.
     player.render();
+
+    // A live channel goes to its next program while it plays.
+    const channels::Airing* airing = currentAiring();
+    if ((airing ? airing->time : 0) != shownAiringTime) {
+        updateInfo();
+    }
 
     // The status shows at all times when there is something to report.
     std::string statusText;
@@ -170,41 +372,89 @@ void PlayerView::draw(NVGcontext* vg, float x, float y, float width, float heigh
     auto osdVisibility = osdVisible ? brls::Visibility::VISIBLE : brls::Visibility::INVISIBLE;
     osdTop->setVisibility(osdVisibility);
     osdBottom->setVisibility(osdVisibility);
-
     if (osdVisible) {
-        bool live = queue.items[queue.index].live;
-        position->setText(live ? "main/player/live"_i18n : formatTime(player.position()));
-        duration->setText(live || player.duration() <= 0 ? "" : formatTime(player.duration()));
+        updateTimes();
     }
 
-    brls::Box::draw(vg, x, y, width, height, style, ctx);
+    if (showTechnicalInfo && brls::getCPUTimeUsec() >= technicalInfoTime) {
+        technicalInfoTime = brls::getCPUTimeUsec() + kTechnicalInfoRefreshUs;
+        updateTechnicalInfo();
+    }
+
+    brls::Box::draw(vg, x, y, width, height, drawStyle, ctx);
 
     if (osdVisible) {
         drawProgress(vg);
+    }
+    if (showTechnicalInfo) {
+        drawTechnicalInfo(vg, x + 40, y + 110);
+    }
+}
+
+void PlayerView::drawTechnicalInfo(NVGcontext* vg, float x, float y)
+{
+    constexpr float kLineHeight = 24;
+    constexpr float kPadding = 16;
+    nvgFontFaceId(vg, brls::Application::getFont(brls::FONT_REGULAR));
+    nvgFontSize(vg, 17);
+
+    float width = 0;
+    float bounds[4];
+    for (const auto& line : technicalInfo) {
+        width = std::max(width, nvgTextBounds(vg, 0, 0, line.c_str(), nullptr, bounds));
+    }
+    float height = kLineHeight * technicalInfo.size();
+
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, x, y, width + 2 * kPadding, height + 2 * kPadding, 8);
+    nvgFillColor(vg, nvgRGBA(0, 0, 0, 200));
+    nvgFill(vg);
+
+    nvgFillColor(vg, style::text());
+    nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
+    for (size_t i = 0; i < technicalInfo.size(); i++) {
+        nvgText(vg, x + kPadding, y + kPadding + i * kLineHeight, technicalInfo[i].c_str(), nullptr);
     }
 }
 
 void PlayerView::drawProgress(NVGcontext* vg)
 {
     auto& player = MpvPlayer::instance();
-    if (player.duration() <= 0 || queue.items[queue.index].live) {
+    const auto& item = queue.items[queue.index];
+
+    double fraction = -1;
+    if (item.live) {
+        const channels::Airing* airing = currentAiring();
+        if (airing && airing->duration > 0) {
+            fraction = (double)(now() - airing->time) / airing->duration;
+        }
+    } else if (player.duration() > 0) {
+        fraction = player.position() / player.duration();
+    }
+    if (fraction < 0) {
         return;
     }
+    fraction = std::clamp(fraction, 0.0, 1.0);
 
     float x = progress->getX();
     float y = progress->getY();
     float w = progress->getWidth();
     float h = progress->getHeight();
-    float fraction = (float)std::min(1.0, std::max(0.0, player.position() / player.duration()));
 
     nvgBeginPath(vg);
     nvgRoundedRect(vg, x, y, w, h, h / 2);
-    nvgFillColor(vg, nvgRGBA(255, 255, 255, 70));
+    nvgFillColor(vg, nvgRGBA(255, 255, 255, 60));
     nvgFill(vg);
 
     nvgBeginPath(vg);
-    nvgRoundedRect(vg, x, y, w * fraction, h, h / 2);
-    nvgFillColor(vg, brls::Application::getTheme().getColor("brls/accent"));
+    nvgRoundedRect(vg, x, y, w * (float)fraction, h, h / 2);
+    nvgFillColor(vg, style::progress());
+    nvgFill(vg);
+
+    // A marker shows the position.
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, x + w * (float)fraction - 2, y - 8, 4, h + 16, 2);
+    nvgFillColor(vg, style::text());
     nvgFill(vg);
 }
 

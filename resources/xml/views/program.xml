@@ -1,0 +1,72 @@
+<brls:Box
+    width="auto"
+    height="auto"
+    axis="row"
+    paddingLeft="60"
+    paddingRight="60"
+    paddingTop="60">
+
+    <RemoteImage
+        id="program/image"
+        width="480"
+        height="270" />
+
+    <brls:Box
+        width="auto"
+        height="auto"
+        grow="1"
+        axis="column"
+        marginLeft="40">
+
+        <brls:Label
+            id="program/title"
+            width="auto"
+            height="auto"
+            fontSize="36"
+            text="" />
+
+        <brls:Label
+            id="program/subtitle"
+            width="auto"
+            height="auto"
+            marginTop="6"
+            fontSize="22"
+            text="" />
+
+        <brls:Label
+            id="program/when"
+            width="auto"
+            height="auto"
+            marginTop="10"
+            fontSize="20"
+            textColor="@theme/chanswitch/secondary_text"
+            text="" />
+
+        <brls:Label
+            id="program/summary"
+            width="auto"
+            height="auto"
+            marginTop="20"
+            fontSize="20"
+            text="" />
+
+        <brls:Label
+            id="program/details"
+            width="auto"
+            height="auto"
+            marginTop="16"
+            fontSize="17"
+            textColor="@theme/chanswitch/secondary_text"
+            text="" />
+
+        <brls:Button
+            id="program/watch"
+            width="320"
+            height="56"
+            marginTop="30"
+            style="primary"
+            text="" />
+
+    </brls:Box>
+
+</brls:Box>

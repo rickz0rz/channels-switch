@@ -1,0 +1,71 @@
+// The grid of the guide: one row for each channel, and the programs of the channel on a time line.
+//
+// The grid draws itself with NanoVG and moves its own focus. Borealis sees one focusable view.
+// The first column has the channel cells. Select one to watch the channel. The other cells are
+// programs. Select one to see its details.
+
+#pragma once
+
+#include <borealis.hpp>
+#include <functional>
+#include <vector>
+
+#include "channels/models.hpp"
+
+namespace chanswitch {
+
+struct GuideRow {
+    channels::GuideChannelInfo channel;
+    std::vector<channels::Airing> airings;  // In time order.
+};
+
+class GuideGrid : public brls::View {
+public:
+    GuideGrid();
+    static brls::View* create() { return new GuideGrid(); }
+
+    // Replaces the rows. The grid keeps the focused row number when it can.
+    void setRows(std::vector<GuideRow> rows, int64_t start, int64_t loadedUntil);
+    // Adds later airings to the rows, from a guide request that starts at the old end.
+    void addAirings(const std::vector<channels::GuideChannel>& more, int64_t loadedUntil);
+
+    const std::vector<GuideRow>& getRows() const { return rows; }
+    size_t focusedRowIndex() const { return focusRow; }
+    // The focused airing, or null when the channel cell has the focus.
+    const channels::Airing* focusedAiring() const;
+    // The airing of the row that is on now, or null.
+    const channels::Airing* airingOnNow(size_t row) const;
+
+    std::function<void()> onFocusChange;
+    std::function<void(size_t row)> onWatch;
+    std::function<void(size_t row, const channels::Airing& airing)> onDetails;
+    // Called when the focus comes near the end of the loaded guide. The argument is that end.
+    std::function<void(int64_t loadedUntil)> onNeedMore;
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style,
+              brls::FrameContext* ctx) override;
+
+private:
+    void moveRow(int delta);
+    void moveColumn(int delta);
+    int airingIndexAt(const GuideRow& row, int64_t time) const;
+    void focusChanged();
+    int visibleRows();
+
+    void drawRuler(NVGcontext* vg, float x, float y, float width);
+    void drawRow(NVGcontext* vg, size_t index, float x, float y, float width);
+
+    std::vector<GuideRow> rows;
+    size_t focusRow = 0;
+    int focusColumn = -1;  // An index into the airings of the row, or -1 for the channel cell.
+    size_t topRow = 0;
+    int64_t cursorTime = 0;   // The time that up and down keep.
+    int64_t windowStart = 0;  // The time at the left edge of the program area.
+    int64_t guideStart = 0;   // The earliest time that the grid can show.
+    int64_t loadedUntil = 0;
+};
+
+// Compares guide numbers such as "4.1" and "4.10" by their numeric parts.
+bool channelNumberLess(const std::string& a, const std::string& b);
+
+}  // namespace chanswitch

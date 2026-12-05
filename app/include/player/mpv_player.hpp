@@ -11,6 +11,7 @@
 
 #include <borealis.hpp>
 #include <string>
+#include <vector>
 
 namespace chanswitch {
 
@@ -23,6 +24,15 @@ struct PlayerOptions {
     std::string logLevel;
     // The mpv audio-channels value. An empty value selects the default of the platform.
     std::string audioChannels;
+};
+
+struct Track {
+    int64_t id = 0;
+    std::string title;
+    std::string language;
+    std::string codec;
+    int channels = 0;  // Audio only. 0 when not known.
+    bool selected = false;
 };
 
 enum class PlayerEvent {
@@ -44,6 +54,11 @@ public:
     void setPaused(bool paused);
     void togglePause() { setPaused(!paused_); }
     void toggleCaptions();
+    // The tracks of one type: "audio", "video" or "sub".
+    std::vector<Track> tracks(const std::string& type);
+    void selectAudioTrack(int64_t id);
+    // A property as mpv shows it on its OSD, for example "12 Mbps". Empty when not available.
+    std::string displayProperty(const char* name);
     bool captions() const { return captions_; }
     void seekRelative(double seconds);
     void seekAbsolute(double seconds);

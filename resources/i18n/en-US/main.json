@@ -1,14 +1,5 @@
 {
   "title": "chanswitch",
-  "channels": {
-    "title": "Live TV",
-    "loading": "Loading channels...",
-    "empty": "The server has no channels.",
-    "error": "Cannot get the channels from the server.",
-    "no_server": "No server is set. Add \"server_url\" to this file:",
-    "refresh": "Refresh",
-    "play": "Watch"
-  },
   "player": {
     "pause": "Play/Pause",
     "back": "Back 10 s",
@@ -19,6 +10,42 @@
     "buffering": "Loading...",
     "paused": "Paused",
     "live": "LIVE",
-    "captions": "Captions"
+    "captions": "Captions",
+    "options": "Options",
+    "on": "On",
+    "off": "Off",
+    "audio": "Audio",
+    "technical_info": "Technical info",
+    "track": "Track",
+    "no_audio": "This stream has no audio tracks.",
+    "hints": " Pause    Options    Back",
+    "info": {
+      "video": "Video",
+      "size": "Size",
+      "decoder": "Decoder",
+      "deinterlace": "Deinterlace",
+      "dropped": "Dropped frames (decoder / output)",
+      "audio": "Audio",
+      "bitrate": "Bit rate (video / audio)",
+      "cache": "Cache"
+    }
+  },
+  "guide": {
+    "loading": "Loading the guide...",
+    "empty": "The server has no channels.",
+    "error": "Cannot get the guide from the server.",
+    "no_server": "No server is set. Add \"server_url\" to this file:",
+    "refresh": "Refresh",
+    "details": "Select",
+    "watch": "Watch",
+    "page_up": "Page up",
+    "page_down": "Page down",
+    "no_data": "No guide data"
+  },
+  "program": {
+    "watch_now": "Watch now",
+    "watch_channel": "Watch the channel",
+    "first_aired": "First aired",
+    "cast": "With"
   }
 }

@@ -138,6 +138,7 @@ Airing read_airing(const json& j)
     a.episode_title = get<std::string>(j, "EpisodeTitle");
     a.event_title = get<std::string>(j, "EventTitle");
     a.summary = get<std::string>(j, "Summary");
+    a.original_date = get<std::string>(j, "OriginalDate");
     a.image = get<std::string>(j, "Image");
     a.series_id = get<std::string>(j, "SeriesID");
     a.program_id = get<std::string>(j, "ProgramID");
@@ -235,7 +236,24 @@ std::vector<Show> shows(std::string_view text) { return read_array<Show>(text, r
 Show show(std::string_view text) { return read_show(parse_json(text)); }
 std::vector<Episode> episodes(std::string_view text) { return read_array<Episode>(text, read_episode); }
 Episode episode(std::string_view text) { return read_episode(parse_json(text)); }
-std::vector<GuideChannel> guide(std::string_view text) { return read_array<GuideChannel>(text, read_guide_channel); }
+std::vector<GuideChannel> guide(std::string_view text)
+{
+    // Each airing has a "Raw" object with the source data. It is more than half of the guide, and the
+    // client does not use it. The parser discards it, so that it does not use memory.
+    json::parser_callback_t skipRaw = [](int, json::parse_event_t event, json& parsed) {
+        return !(event == json::parse_event_t::key && parsed == "Raw");
+    };
+    json root = json::parse(text.begin(), text.end(), skipRaw);
+    std::vector<GuideChannel> items;
+    if (!root.is_array()) {
+        return items;
+    }
+    items.reserve(root.size());
+    for (const auto& item : root) {
+        items.push_back(read_guide_channel(item));
+    }
+    return items;
+}
 std::vector<RecordingJob> recording_jobs(std::string_view text) { return read_array<RecordingJob>(text, read_job); }
 
 }  // namespace parse
