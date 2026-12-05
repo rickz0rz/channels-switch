@@ -63,7 +63,7 @@ static void scheduleTestInput()
         {"up", brls::BUTTON_NAV_UP},     {"down", brls::BUTTON_NAV_DOWN}, {"left", brls::BUTTON_NAV_LEFT},
         {"right", brls::BUTTON_NAV_RIGHT}, {"a", brls::BUTTON_A},         {"b", brls::BUTTON_B},
         {"x", brls::BUTTON_X},           {"y", brls::BUTTON_Y},           {"lb", brls::BUTTON_LB},
-        {"rb", brls::BUTTON_RB},
+        {"rb", brls::BUTTON_RB},         {"plus", brls::BUTTON_START},
     };
     long when = 5000;
     std::string list = value;

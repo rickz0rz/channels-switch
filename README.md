@@ -130,7 +130,7 @@ In the player:
 
 ## Test with button input on macOS
 
-The `CHANSWITCH_TEST_INPUT` environment variable presses buttons after the start. Use it to test screens without a controller. The value is a list of `up`, `down`, `left`, `right`, `a`, `b`, `x`, `y`, `lb`, `rb` and `wait`. The first button comes after 5 seconds. Each other button comes 0.5 seconds later. `wait` adds 1 second.
+The `CHANSWITCH_TEST_INPUT` environment variable presses buttons after the start. Use it to test screens without a controller. The value is a list of `up`, `down`, `left`, `right`, `a`, `b`, `x`, `y`, `lb`, `rb`, `plus` and `wait`. The first button comes after 5 seconds. Each other button comes 0.5 seconds later. `wait` adds 1 second.
 
 ```sh
 CHANSWITCH_TEST_INPUT="down,down,right,a" ./chanswitch -s http://<server>:8089
