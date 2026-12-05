@@ -1,0 +1,123 @@
+[
+  {
+    "id": "395",
+    "show_id": "30713987",
+    "program_id": "EP059255860020",
+    "path": "/srv/channels-data/TV/99 to Beat/99 to Beat S02E09 100 Began 12 Remain  The  2026-12-02-2101.mpg",
+    "channel": "1002",
+    "season_number": 2,
+    "episode_number": 9,
+    "title": "99 to Beat",
+    "episode_title": "100 Began, 12 Remain -- The Semi Final",
+    "summary": "Contestants compete in \"Stick It to Me,\" \"Full House,\" \"Golf Tee-Ter\" and \"Dunking Digits.\"",
+    "full_summary": "The remaining contestants compete in five games, \"Stick It to Me,\" \"Full House,\" \"Golf Tee-Ter,\" \"Dunking Digits\" and \"Down the Drain.\"",
+    "content_rating": "TV-PG",
+    "image_url": "https://tmsimg.fancybits.co/assets/p33611050_b_h9_aa.jpg?w=720&h=540",
+    "thumbnail_url": "http://192.0.2.10:8089/dvr/files/395/preview.jpg",
+    "duration": 3601.574455,
+    "playback_time": 0,
+    "original_air_date": "2026-12-02",
+    "genres": [
+      "Game show"
+    ],
+    "tags": [
+      "New",
+      "HD",
+      "Dolby Digital",
+      "CC",
+      "DVS"
+    ],
+    "categories": [
+      "Episode",
+      "Series"
+    ],
+    "cast": [
+      "Ken Jeong",
+      "Erin Andrews"
+    ],
+    "commercials": [
+      579.934,
+      740.784,
+      1265.324,
+      1496.084,
+      2111.394,
+      2301.974,
+      2602.524,
+      2800.284,
+      3277.574,
+      3390.484,
+      3562.974,
+      3601.374
+    ],
+    "watched": false,
+    "favorited": false,
+    "delayed": false,
+    "cancelled": false,
+    "corrupted": false,
+    "completed": true,
+    "processed": true,
+    "locked": false,
+    "verified": false,
+    "created_at": 1796263260000,
+    "updated_at": 1796267178765
+  },
+  {
+    "id": "393",
+    "show_id": "31616310",
+    "program_id": "EP061402610020",
+    "path": "/srv/channels-data/TV/Scrubs/Scrubs S02E09 My Worthless Peon 2026-12-02-1959.mpg",
+    "channel": "1007",
+    "season_number": 2,
+    "episode_number": 9,
+    "title": "Scrubs",
+    "episode_title": "My Worthless Peon",
+    "summary": "J.D. welcomes a familiar face back to the hospital, while Elliot tries to manage her stress.",
+    "full_summary": "J.D. welcomes a familiar face back to the hospital, while Elliot tries to manage her stress.",
+    "content_rating": "TV-14",
+    "image_url": "https://tmsimg.fancybits.co/assets/p31616310_b_h9_ad.jpg?w=720&h=540",
+    "thumbnail_url": "http://192.0.2.10:8089/dvr/files/393/preview.jpg",
+    "duration": 1981.515178,
+    "playback_time": 0,
+    "original_air_date": "2026-12-02",
+    "genres": [
+      "Sitcom",
+      "Medical"
+    ],
+    "tags": [
+      "New",
+      "HD",
+      "Dolby Digital",
+      "CC"
+    ],
+    "categories": [
+      "Episode",
+      "Series"
+    ],
+    "cast": [
+      "Zach Braff",
+      "Donald Faison",
+      "Sarah Chalke"
+    ],
+    "commercials": [
+      0,
+      83.299,
+      200.969,
+      336.309,
+      882.619,
+      1115.629,
+      1674.909,
+      1981.329
+    ],
+    "watched": false,
+    "favorited": false,
+    "delayed": false,
+    "cancelled": false,
+    "corrupted": false,
+    "completed": true,
+    "processed": true,
+    "locked": false,
+    "verified": false,
+    "created_at": 1796259540000,
+    "updated_at": 1796261706047
+  }
+]

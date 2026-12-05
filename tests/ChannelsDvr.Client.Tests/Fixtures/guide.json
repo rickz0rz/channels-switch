@@ -1,0 +1,212 @@
+[
+  {
+    "Airings": [
+      {
+        "Source": "tms",
+        "Channel": "2.4",
+        "OriginalDate": "1965-11-12",
+        "Time": 1796436000,
+        "Duration": 3600,
+        "Title": "The Wild, Wild West",
+        "EpisodeTitle": "The Night of the Double-Edged Knife",
+        "Summary": "West discovers a former general is guilty of murders blamed on Indians; guest Katharine Ross.",
+        "FullSummary": "West discovers that an ex-general with grandiose plans is really behind murders allegedly committed by Indians.",
+        "Image": "https://tmsimg.fancybits.co/assets/p7895830_b_h9_aa.jpg?w=720&h=540",
+        "Categories": [
+          "Episode",
+          "Series"
+        ],
+        "Genres": [
+          "Drama",
+          "Western",
+          "Adventure"
+        ],
+        "Tags": [
+          "CC"
+        ],
+        "SeriesID": "183910",
+        "ProgramID": "EP000047920009",
+        "SeasonNumber": 1,
+        "EpisodeNumber": 9,
+        "Directors": [
+          "Don Taylor"
+        ],
+        "Cast": [
+          "Robert Conrad",
+          "Ross Martin",
+          "Leslie Nielsen"
+        ],
+        "ReleaseYear": 1965,
+        "ContentRating": "TV-PG",
+        "SearchScore": 0.0431192741819319
+      },
+      {
+        "Source": "tms",
+        "Channel": "2.4",
+        "OriginalDate": "1964-10-23",
+        "Time": 1796439600,
+        "Duration": 3600,
+        "Title": "Rawhide",
+        "EpisodeTitle": "A Man Called Mushy",
+        "Summary": "Mushy pays with his job after Gypsies dupe him out of wagons and horses he was guarding.",
+        "FullSummary": "Mushy pays with his job after allowing a band of Gypsies to dupe him out of wagons and horses he was guarding.",
+        "Image": "https://tmsimg.fancybits.co/assets/p473590_b_h9_ac.jpg?w=720&h=540",
+        "Categories": [
+          "Episode",
+          "Series"
+        ],
+        "Genres": [
+          "Drama",
+          "Western"
+        ],
+        "SeriesID": "473590",
+        "ProgramID": "EP000035570142",
+        "SeasonNumber": 7,
+        "EpisodeNumber": 5,
+        "Directors": [
+          "Michael O'Herlihy"
+        ],
+        "Cast": [
+          "Eric Fleming",
+          "Clint Eastwood",
+          "Jim Murdock"
+        ],
+        "ReleaseYear": 1964,
+        "ContentRating": "TV-PG",
+        "SearchScore": 0.030295977250818132
+      }
+    ],
+    "Channel": {
+      "CallSign": "WAAADT4",
+      "ChannelID": "2.4",
+      "DeviceID": "1234ABCD",
+      "Hidden": false,
+      "Image": "https://tmsimg.fancybits.co/assets/GNLZZGG00292QZ5.png?w=360&h=270",
+      "Name": "WEST",
+      "Number": "2.4",
+      "Station": "10003"
+    }
+  },
+  {
+    "Airings": [
+      {
+        "Source": "tms",
+        "Channel": "2",
+        "Time": 1796436000,
+        "Duration": 12600,
+        "Title": "College Football",
+        "EventTitle": "Mountain West Championship: North Dakota State vs. New Mexico",
+        "Summary": "The North Dakota State Bison meet the New Mexico Lobos in the Mountain West Football Championship.",
+        "FullSummary": "The North Dakota State Bison meet the New Mexico Lobos in the Mountain West Football Championship. Both 10-2 teams enter with momentum as North Dakota State beat San Jose State 38-31, while New Mexico defends home turf after topping Air Force 42-19.",
+        "Image": "https://tmsimg.fancybits.co/assets/GNLZZGG003KBGNH.jpg?w=720&h=540",
+        "Categories": [
+          "Sports",
+          "Sports event"
+        ],
+        "Genres": [
+          "Playoff sports",
+          "Football"
+        ],
+        "Tags": [
+          "CC",
+          "Live",
+          "New",
+          "Stereo"
+        ],
+        "SeriesID": "191261",
+        "ProgramID": "EP062700993567",
+        "TeamIDs": [
+          "203",
+          "196"
+        ],
+        "SearchScore": 0.026022264165980948
+      }
+    ],
+    "Channel": {
+      "CallSign": "WAAA",
+      "ChannelID": "2",
+      "DeviceID": "5678EF01",
+      "Hidden": false,
+      "Image": "https://tmsimg.fancybits.co/assets/s10004_ll_h15_ab.png?w=360&h=270",
+      "Name": "FOX",
+      "Number": "2",
+      "Station": "10004"
+    }
+  },
+  {
+    "Airings": [
+      {
+        "Source": "tms",
+        "Channel": "2.2",
+        "OriginalDate": "1940-01-01",
+        "Time": 1796432400,
+        "Duration": 7800,
+        "Title": "The Shop Around the Corner (1940)",
+        "Summary": "Bickering Budapest co-workers (Margaret Sullavan, James Stewart) fall in love as secret pen pals.",
+        "FullSummary": "Alfred Kralik and Klara Novak are employees at Matuschek and Company, a general store in Budapest. Klara and Alfred are constantly at odds with each other, butting heads and disagreeing on almost everything. Both are enamored of their respective pen pals, who serve as welcome distractions in their lives. Little do they know, they are each the other's pen pal and, despite outward differences, have unwittingly fallen in love through their letters.",
+        "Image": "https://tmsimg.fancybits.co/assets/p6135_v_v8_aa.jpg?w=480&h=720",
+        "Categories": [
+          "Movie",
+          "Feature Film"
+        ],
+        "Genres": [
+          "Romantic Comedy"
+        ],
+        "ProgramID": "MV000318950000",
+        "MovieID": "tms/6135",
+        "Directors": [
+          "Ernst Lubitsch"
+        ],
+        "Cast": [
+          "Margaret Sullavan",
+          "James Stewart",
+          "Frank Morgan"
+        ],
+        "QualityRating": 3.5,
+        "ReleaseYear": 1940,
+        "SearchScore": 0.030295977250818132
+      },
+      {
+        "Source": "tms",
+        "Channel": "2.2",
+        "OriginalDate": "1947-03-13",
+        "Time": 1796440200,
+        "Duration": 8100,
+        "Title": "It Happened in Brooklyn (1947)",
+        "Summary": "Ex-GI (Frank Sinatra), nobleman (Peter Lawford), janitor and teacher (Kathryn Grayson) make music.",
+        "FullSummary": "After returning home from the war, soldier Danny Miller (Frank Sinatra) heads straight to his old stomping grounds in Brooklyn, N.Y. He's determined to attain success as a singer -- and help his friends reach their own dreams along the way. Danny moves in with old chum Nick Lombardi (Jimmy Durante) and falls head-over-heels in love with schoolteacher Anne Fielding (Kathryn Grayson). But will an upper-crust acquaintance (Peter Lawford) wreck his new romance?",
+        "Image": "https://tmsimg.fancybits.co/assets/p4607_v_v7_ab.jpg?w=480&h=720",
+        "Categories": [
+          "Movie",
+          "Feature Film"
+        ],
+        "Genres": [
+          "Musical comedy"
+        ],
+        "ProgramID": "MV000078770000",
+        "MovieID": "tms/4607",
+        "Directors": [
+          "Richard Whorf"
+        ],
+        "Cast": [
+          "Frank Sinatra",
+          "Kathryn Grayson",
+          "Peter Lawford"
+        ],
+        "QualityRating": 2.5,
+        "ReleaseYear": 1947,
+        "SearchScore": 0.0734988036546523
+      }
+    ],
+    "Channel": {
+      "CallSign": "WAAADT2",
+      "ChannelID": "2.2",
+      "DeviceID": "1234ABCD",
+      "Hidden": false,
+      "Image": "https://tmsimg.fancybits.co/assets/s10005_ll_h15_ab.png?w=360&h=270",
+      "Name": "MVIES",
+      "Number": "2.2",
+      "Station": "10005"
+    }
+  }
+]

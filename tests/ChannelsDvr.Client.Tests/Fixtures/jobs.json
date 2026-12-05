@@ -1,0 +1,64 @@
+[
+  {
+    "ID": "1796525940-5",
+    "Name": "Saturday Night Live",
+    "Time": 1796525940,
+    "Duration": 3720,
+    "Channels": [
+      "1004",
+      "232",
+      "104.1",
+      "16.1",
+      "4.1",
+      "4"
+    ],
+    "Channel": "",
+    "DeviceID": "",
+    "RuleID": "5",
+    "Serial": 1796395390,
+    "FileID": "",
+    "Skipped": false,
+    "Failed": false,
+    "Dead": false,
+    "Error": "",
+    "Airing": {
+      "Source": "tms",
+      "Channel": "1004",
+      "OriginalDate": "2026-12-05",
+      "Time": 1796526000,
+      "Duration": 3600,
+      "Title": "Saturday Night Live",
+      "EpisodeTitle": "John Mulaney; Phoebe Bridgers",
+      "Summary": "From Nov. 14, 2026: Host John Mulaney; Phoebe Bridgers performs.",
+      "FullSummary": "From Nov. 14, 2026: Host John Mulaney; Phoebe Bridgers performs.",
+      "Image": "https://tmsimg.fancybits.co/assets/p183890_b_h9_ay.jpg?w=720&h=540",
+      "Categories": [
+        "Episode",
+        "Series"
+      ],
+      "Genres": [
+        "Comedy"
+      ],
+      "Tags": [
+        "CC",
+        "DD 5.1",
+        "DVS",
+        "HD 1080i",
+        "HDTV",
+        "Letterbox",
+        "New",
+        "Stereo"
+      ],
+      "SeriesID": "183890",
+      "ProgramID": "EP000037101645",
+      "Cast": [
+        "Michael Che",
+        "Mikey Day",
+        "Colin Jost"
+      ],
+      "ReleaseYear": 2026,
+      "ContentRating": "TV-14"
+    },
+    "UpdatedAt": 1796395391004
+  }
+]

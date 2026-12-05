@@ -1,0 +1,93 @@
+# Channels DVR HTTP API
+
+Channels DVR does not publish its HTTP API. This document lists the endpoints that we examined on a live server. The server version was 2026.10.24.0621. Other versions can be different.
+
+The server listens on port 8089. The API needs no authentication on the local network.
+
+## Conventions
+
+The server has two families of endpoints:
+
+| Family | Names | Times |
+|---|---|---|
+| `/status`, `/dvr`, `/api/v1/*` | snake_case | `*_at` values are Unix milliseconds |
+| `/devices/*`, `/dvr/*` | PascalCase, with `ID` in uppercase (`ChannelID`, `TeamIDs`) | `Time` is Unix seconds |
+
+Some lists can be `null`, or the key can be missing. The client reads both as an empty list.
+
+The server sends gzip when the request asks for it. The guide for one hour on 556 channels is 2.1 MB as JSON and 0.29 MB with gzip.
+
+An unknown path returns status 404 with the text body `404 not found`.
+
+## Endpoints that the client uses
+
+| Endpoint | Returns | Client method |
+|---|---|---|
+| `GET /status` | Server name, version, features | `GetServerStatusAsync` |
+| `GET /dvr` | DVR state, disk use, counts, current activities | `GetDvrStatusAsync` |
+| `GET /api/v1/channels` | All channels, with hidden channels | `GetChannelsAsync` |
+| `GET /devices/ANY/guide?time={unix s}&duration={s}` | Guide: channels with airings | `GetGuideAsync` |
+| `GET /devices/ANY/guide/now` | The current airing of each channel | `GetGuideNowAsync` |
+| `GET /api/v1/shows` | Recorded shows | `GetShowsAsync` |
+| `GET /api/v1/shows/{id}` | One show | `GetShowAsync` |
+| `GET /api/v1/shows/{id}/episodes` | Episodes of a show, newest first | `GetShowEpisodesAsync` |
+| `GET /api/v1/episodes` | All recorded episodes | `GetEpisodesAsync` |
+| `GET /api/v1/episodes/{id}` | One episode | `GetEpisodeAsync` |
+| `GET /dvr/jobs` | Scheduled recordings | `GetRecordingJobsAsync` |
+| `GET /dvr/events/subscribe` | An event stream that stays open | `SubscribeEventsAsync` |
+
+### Guide
+
+The guide endpoint ignores the parameters `channels`, `channel` and `number`. It always returns all channels. Ask for small time windows.
+
+### Events
+
+The event stream sends JSON objects one after the other, with no array and no separator. The first object is `{"Type":"hello","Version":"..."}`. The server then sends the current activities. Seen types: `hello`, `activities.set` and `upnext.updated`.
+
+### Episodes and commercials
+
+`commercials` is a flat list of start and end pairs, in seconds. `Episode.CommercialBreaks` gives the pairs. `playback_time` is the resume position, in seconds.
+
+The episode `id` is also the DVR file identifier for playback.
+
+## Streams
+
+The client makes these URIs. It sends no request.
+
+| Stream | URI |
+|---|---|
+| Live, MPEG-TS | `/devices/ANY/channels/{number}/stream.mpg` |
+| Live, HLS | `/devices/ANY/channels/{number}/hls/master.m3u8` |
+| Recording, MPEG-TS | `/dvr/files/{id}/stream.mpg` |
+| Recording, HLS | `/dvr/files/{id}/hls/master.m3u8` |
+
+Notes:
+
+- A recording as MPEG-TS supports HTTP range requests (status 206). A player can seek in it.
+- The HLS master playlist has a "copy" variant (original video) and H.264 variants from 6 Mbit/s to 0.4 Mbit/s. The audio is AAC.
+- When a client reads an HLS playlist, the server shows a "Watching" activity. Read the playlist only to play it.
+- A live stream URI tunes a tuner when the player opens it. We did not examine live streams, because they use a tuner.
+- Cable and over-the-air channels are often MPEG-2 video and AC-3 audio (`/devices` shows `VideoCodec` and `AudioCodec`).
+
+## Other endpoints that we found
+
+The client does not use these endpoints yet.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /devices` | Tuners and their channels. It includes the HDHomeRun `DeviceAuth` token. Do not log it. |
+| `GET /devices/ANY/channels` | Tuner channels, with codecs and frequencies |
+| `GET /dvr/files`, `GET /dvr/files/{id}` | Recording files, with `MediaRegions` (content and ad) and signal statistics |
+| `GET /dvr/files/{id}/preview.jpg` | A preview frame of a recording |
+| `GET /dvr/groups`, `GET /dvr/groups/{id}` | Show groups, with fan art and TMDB data |
+| `GET /dvr/groups/{id}/files` | The files of a group |
+| `GET /dvr/rules` | Recording rules (passes) |
+| `GET /dvr/programs` | Programs that have a recording, by program identifier |
+| `GET /dvr/lineups` | Guide lineup of each source |
+| `GET /dvr/guide/stations` | Station data for the guide |
+| `GET /settings` | Server settings |
+| `GET /api/v1/movies`, `GET /api/v1/videos`, `GET /api/v1/collections` | Empty lists on our server, so we do not know the item fields |
+
+## Not examined
+
+We did not send requests that change the server. These include changes to watch state, resume position, recording rules and deletions.

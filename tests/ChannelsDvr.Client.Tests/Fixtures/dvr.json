@@ -1,0 +1,47 @@
+{
+  "activity": {
+    "7-file395-ip192.0.2.10": "Watching Streaming 99 to Beat - Season 2, Episode 9"
+  },
+  "busy": false,
+  "clients": 0,
+  "disk": {
+    "free": 247743504384,
+    "total": 999826612224,
+    "used": 752083107840
+  },
+  "enabled": true,
+  "extra_paths": null,
+  "guide": {
+    "num_lineups": 3,
+    "num_shows": 14135,
+    "num_airings": 246967,
+    "disk_size": 980898777,
+    "updated_at": 1796395080
+  },
+  "has_broadcast_sources": true,
+  "has_live_tv_sources": true,
+  "has_scannable_sources": false,
+  "keep": {
+    "num": "",
+    "only": ""
+  },
+  "last_backup": "2026-12-04T10:07:05.186481-05:00",
+  "padding": {
+    "end": "60",
+    "start": "60"
+  },
+  "path": "/srv/channels-data",
+  "stats": {
+    "groups": 29,
+    "files": 98,
+    "jobs": 13,
+    "rules": 19
+  },
+  "status": "running",
+  "transcoder_cache": {
+    "size": 0
+  },
+  "trash": {
+    "after": "1"
+  }
+}

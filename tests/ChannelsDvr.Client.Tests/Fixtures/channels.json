@@ -1,0 +1,33 @@
+[
+  {
+    "id": "31.3",
+    "name": "Grit",
+    "number": "31.3",
+    "logo_url": "https://tmsimg.fancybits.co/assets/GNLZZGG002FEPV8.png?w=360&h=270",
+    "source_name": "HDFX-4K",
+    "source_id": "1234ABCD",
+    "station_id": "10001"
+  },
+  {
+    "id": "107.1",
+    "name": "WBBB",
+    "number": "107.1",
+    "logo_url": "https://tmsimg.fancybits.co/assets/s10002_ll_h15_ac.png?w=360&h=270",
+    "hd": true,
+    "hidden": true,
+    "source_name": "HDFX-4K",
+    "source_id": "1234ABCD",
+    "station_id": "10002"
+  },
+  {
+    "id": "107.1",
+    "name": "WBBB",
+    "number": "107.1",
+    "logo_url": "https://tmsimg.fancybits.co/assets/s10002_ll_h15_ac.png?w=360&h=270",
+    "hd": true,
+    "hidden": true,
+    "source_name": "HDFX-4K",
+    "source_id": "1234ABCD",
+    "station_id": "10002"
+  }
+]

@@ -1,0 +1,79 @@
+[
+  {
+    "Airings": [
+      {
+        "Source": "tms",
+        "Channel": "2.4",
+        "OriginalDate": "1965-11-12",
+        "Time": 1796436000,
+        "Duration": 3600,
+        "Title": "The Wild, Wild West",
+        "EpisodeTitle": "The Night of the Double-Edged Knife",
+        "Summary": "West discovers a former general is guilty of murders blamed on Indians; guest Katharine Ross.",
+        "FullSummary": "West discovers that an ex-general with grandiose plans is really behind murders allegedly committed by Indians.",
+        "Image": "https://tmsimg.fancybits.co/assets/p7895830_b_h9_aa.jpg?w=720&h=540",
+        "Categories": [
+          "Episode",
+          "Series"
+        ],
+        "Genres": [
+          "Drama",
+          "Western",
+          "Adventure"
+        ],
+        "Tags": null,
+        "SeriesID": "183910",
+        "ProgramID": "EP000047920009",
+        "SeasonNumber": 1,
+        "EpisodeNumber": 9,
+        "Directors": null,
+        "Cast": null,
+        "ReleaseYear": 1965,
+        "ContentRating": "TV-PG",
+        "SearchScore": 0.0431192741819319,
+        "TeamIDs": null
+      },
+      {
+        "Source": "tms",
+        "Channel": "2.4",
+        "OriginalDate": "1964-10-23",
+        "Time": 1796439600,
+        "Duration": 3600,
+        "Title": "Rawhide",
+        "EpisodeTitle": "A Man Called Mushy",
+        "Summary": "Mushy pays with his job after Gypsies dupe him out of wagons and horses he was guarding.",
+        "FullSummary": "Mushy pays with his job after allowing a band of Gypsies to dupe him out of wagons and horses he was guarding.",
+        "Image": "https://tmsimg.fancybits.co/assets/p473590_b_h9_ac.jpg?w=720&h=540",
+        "Categories": [
+          "Episode",
+          "Series"
+        ],
+        "Genres": [
+          "Drama",
+          "Western"
+        ],
+        "SeriesID": "473590",
+        "ProgramID": "EP000035570142",
+        "SeasonNumber": 7,
+        "EpisodeNumber": 5,
+        "Directors": null,
+        "Cast": null,
+        "ReleaseYear": 1964,
+        "ContentRating": "TV-PG",
+        "SearchScore": 0.030295977250818132,
+        "TeamIDs": null,
+        "Tags": null
+      }
+    ],
+    "Channel": {
+      "CallSign": "WAAADT4",
+      "ChannelID": "2.4",
+      "DeviceID": "1234ABCD",
+      "Hidden": false,
+      "Image": "https://tmsimg.fancybits.co/assets/GNLZZGG00292QZ5.png?w=360&h=270",
+      "Name": "WEST",
+      "Number": "2.4",
+      "Station": "10003"
+    }
+  }
+]
