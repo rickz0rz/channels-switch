@@ -241,9 +241,10 @@ void RecordingsView::updateHeader()
     if (episode == nullptr) {
         image->setUrl(ImageCache::sized(entry.show.image_url, 480, 360));
         title->setText(entry.show.name);
-        std::string line = std::to_string(entry.episodes.size()) + " " + "main/recordings/episodes"_i18n;
+        size_t episodes = entry.episodes.size();
+        std::string line = brls::getStr(style::countKey("main/recordings/episodes", episodes), episodes);
         if (entry.show.number_unwatched > 0) {
-            line += "   " + std::to_string(entry.show.number_unwatched) + " " + "main/recordings/unwatched"_i18n;
+            line += "   " + brls::getStr("main/recordings/unwatched", entry.show.number_unwatched);
         }
         subtitle->setText(line);
         for (size_t i = 0; i < entry.show.genres.size() && i < 4; i++) {
@@ -358,7 +359,8 @@ void RecordingsView::showOptions()
         std::vector<std::string> items = {brls::getStr("main/recordings/delete_watched", watchedIds.size())};
         auto* dropdown = new brls::Dropdown("main/guide/options"_i18n, items, [this, watchedIds, name](int selected) {
             if (selected != 0) return;
-            std::string question = brls::getStr("main/recordings/confirm_delete_watched", watchedIds.size(), name);
+            std::string question = brls::getStr(
+                style::countKey("main/recordings/confirm_delete_watched", watchedIds.size()), watchedIds.size(), name);
             brls::sync([this, watchedIds, question]() { confirmDelete(question, watchedIds); });
         });
         brls::Application::pushActivity(new brls::Activity(dropdown));

@@ -79,6 +79,10 @@ std::string longDate(const std::string& isoDate);
 // The title, or the event title for sports when the title is empty.
 std::string displayTitle(const channels::Airing& airing);
 
+// Selects the form of a text for a count. For a count of 1, the key is "<key>_one".
+// For other counts, the key is unchanged. Give the result to brls::getStr with the count.
+inline std::string countKey(const std::string& key, size_t count) { return count == 1 ? key + "_one" : key; }
+
 // Adds a small rounded label ("chip") with the text to the box.
 void addChip(brls::Box* box, const std::string& text, NVGcolor background, NVGcolor textColor);
 
