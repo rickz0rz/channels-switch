@@ -4,6 +4,7 @@
 
 #include <borealis.hpp>
 #include <memory>
+#include <unordered_map>
 
 #include "ui/image_cache.hpp"
 #include "view/recordings_list.hpp"
@@ -21,6 +22,8 @@ private:
     void showMessage(const std::string& text);
     void updateHeader();
     void play(size_t show, size_t episode, bool fromStart);
+    // Opens the program details of a job, with the buttons to cancel or skip it.
+    void showJob(const channels::RecordingJob& job);
     // The Options menu (+): for an episode, watch state and Delete. For a show, "Delete watched
     // episodes".
     void showOptions();
@@ -33,6 +36,8 @@ private:
 
     // Expires when the view is deleted. Callbacks that can come later check it.
     std::shared_ptr<bool> alive = std::make_shared<bool>(true);
+    // Channel names by number, for the program details of a job.
+    std::unordered_map<std::string, std::string> channelNames;
 
     BRLS_BIND(RemoteImage, image, "recordings/image");
     BRLS_BIND(brls::Label, title, "recordings/title");

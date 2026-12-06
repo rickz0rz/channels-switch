@@ -1,9 +1,11 @@
 #include "view/recordings_view.hpp"
 
 #include <algorithm>
+#include <ctime>
 #include <unordered_map>
 
 #include "activity/player_activity.hpp"
+#include "activity/program_activity.hpp"
 #include "app_config.hpp"
 #include "ui/style.hpp"
 
@@ -56,6 +58,34 @@ std::vector<RecordedShow> makeShows(std::vector<channels::Show> shows, std::vect
     return result;
 }
 
+// The "Upcoming" entry: the jobs of airings that have not ended, the earliest first. Empty when
+// there are none.
+std::vector<RecordedShow> makeUpcoming(std::vector<channels::RecordingJob> jobs)
+{
+    int64_t now = (int64_t)std::time(nullptr);
+    jobs.erase(std::remove_if(jobs.begin(), jobs.end(),
+                              [now](const channels::RecordingJob& job) {
+                                  return !job.airing || job.airing->ends_at() <= now;
+                              }),
+               jobs.end());
+    if (jobs.empty()) {
+        return {};
+    }
+    std::sort(jobs.begin(), jobs.end(), [](const channels::RecordingJob& a, const channels::RecordingJob& b) {
+        return a.airing->time < b.airing->time;
+    });
+    RecordedShow entry;
+    entry.upcoming = true;
+    entry.show.id = "upcoming";
+    entry.show.name = "main/recordings/upcoming"_i18n;
+    entry.show.number_unwatched =
+        (int)std::count_if(jobs.begin(), jobs.end(), [](const channels::RecordingJob& job) { return !job.skipped; });
+    entry.jobs = std::move(jobs);
+    std::vector<RecordedShow> result;
+    result.push_back(std::move(entry));
+    return result;
+}
+
 PlayItem makeItem(const channels::Client& client, const channels::Episode& episode)
 {
     PlayItem item;
@@ -89,6 +119,7 @@ RecordingsView::RecordingsView()
 
     list->onFocusChange = [this]() { updateHeader(); };
     list->onPlay = [this](size_t show, size_t episode, bool fromStart) { play(show, episode, fromStart); };
+    list->onJob = [this](const channels::RecordingJob& job) { showJob(job); };
 
     this->registerAction("main/guide/refresh"_i18n, brls::BUTTON_Y, [this](brls::View*) {
         this->load();
@@ -120,15 +151,32 @@ void RecordingsView::load()
     }
 
     ASYNC_RETAIN
-    brls::async([ASYNC_TOKEN, client]() {
+    bool needNames = channelNames.empty();
+    brls::async([ASYNC_TOKEN, client, needNames]() {
         std::vector<RecordedShow> shows;
+        std::unordered_map<std::string, std::string> names;
         std::string error;
         try {
             shows = makeShows(client->shows(), client->episodes());
         } catch (const std::exception& e) {
             error = e.what();
         }
-        brls::sync([ASYNC_TOKEN, shows = std::move(shows), error]() mutable {
+        // The recordings work without the jobs and the channel names.
+        if (error.empty()) {
+            try {
+                auto upcoming = makeUpcoming(client->recording_jobs());
+                shows.insert(shows.begin(), std::make_move_iterator(upcoming.begin()),
+                             std::make_move_iterator(upcoming.end()));
+                if (needNames) {
+                    for (const auto& channel : client->channels()) {
+                        names.emplace(channel.number, channel.name);
+                    }
+                }
+            } catch (const std::exception& e) {
+                brls::Logger::warning("Cannot get the recording jobs: {}", e.what());
+            }
+        }
+        brls::sync([ASYNC_TOKEN, shows = std::move(shows), names = std::move(names), error]() mutable {
             ASYNC_RELEASE
             if (!error.empty()) {
                 brls::Logger::error("Cannot get the recordings: {}", error);
@@ -140,6 +188,9 @@ void RecordingsView::load()
                 return;
             }
             brls::Logger::info("Recordings: {} shows", shows.size());
+            if (!names.empty()) {
+                this->channelNames = std::move(names);
+            }
             this->status->setVisibility(brls::Visibility::GONE);
             this->list->setShows(std::move(shows));
 
@@ -160,6 +211,32 @@ void RecordingsView::updateHeader()
     const auto& entry = shows[list->focusedShowIndex()];
     const channels::Episode* episode = list->focusedEpisode();
     chips->clearViews();
+
+    if (entry.upcoming) {
+        const channels::RecordingJob* job = list->focusedJob();
+        if (!job) {
+            image->setUrl("");
+            title->setText(entry.show.name);
+            subtitle->setText(brls::getStr("main/recordings/upcoming_count", entry.show.number_unwatched));
+            summary->setText("main/recordings/upcoming_hint"_i18n);
+            return;
+        }
+        const channels::Airing& airing = *job->airing;
+        image->setUrl(ImageCache::sized(airing.image, 480, 270));
+        title->setText(style::displayTitle(airing));
+        std::string line = airing.episode_title;
+        std::string numbers = style::seasonEpisode(airing);
+        if (!numbers.empty()) line += (line.empty() ? "" : "   ") + numbers;
+        std::string when = style::clockTime(airing.time) + " - " + style::clockTime(airing.ends_at()) + "   " + airing.channel;
+        subtitle->setText(line.empty() ? when : line + "      " + when);
+        style::addChip(chips, job->skipped ? "main/program/chip_skipped"_i18n : "main/program/chip_record"_i18n,
+                       style::recording(), style::text());
+        if (!airing.content_rating.empty()) {
+            style::addChip(chips, airing.content_rating, style::chipRating(), style::textOnFocused());
+        }
+        summary->setText(shortSummary(airing.summary));
+        return;
+    }
 
     if (episode == nullptr) {
         image->setUrl(ImageCache::sized(entry.show.image_url, 480, 360));
@@ -221,6 +298,37 @@ void RecordingsView::play(size_t showIndex, size_t episodeIndex, bool fromStart)
     brls::Application::pushActivity(new PlayerActivity(std::move(queue)), brls::TransitionAnimation::NONE);
 }
 
+void RecordingsView::showJob(const channels::RecordingJob& job)
+{
+    if (!job.airing) {
+        return;
+    }
+    channels::GuideChannelInfo channel;
+    channel.number = job.airing->channel;
+    auto name = channelNames.find(channel.number);
+    if (name != channelNames.end()) {
+        channel.name = name->second;
+    }
+    auto onWatch = [number = channel.number]() {
+        auto client = channels_switch::client();
+        if (!client) return;
+        PlayQueue queue;
+        PlayItem item;
+        item.title = number;
+        item.channelLabel = number;
+        item.url = client->channel_stream_url(number);
+        item.live = true;
+        queue.items.push_back(std::move(item));
+        brls::Application::pushActivity(new PlayerActivity(std::move(queue)), brls::TransitionAnimation::NONE);
+    };
+    auto onJobsChanged = [this, alive = std::weak_ptr<bool>(alive)]() {
+        if (!alive.expired()) {
+            this->load();
+        }
+    };
+    brls::Application::pushActivity(new ProgramActivity(channel, *job.airing, job, onWatch, onJobsChanged));
+}
+
 void RecordingsView::showOptions()
 {
     const auto& shows = list->getShows();
@@ -228,6 +336,10 @@ void RecordingsView::showOptions()
         return;
     }
     const auto& entry = shows[list->focusedShowIndex()];
+    if (entry.upcoming) {
+        // Change a job in its program details.
+        return;
+    }
     const channels::Episode* episode = list->focusedEpisode();
 
     if (!episode) {

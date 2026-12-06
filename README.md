@@ -136,6 +136,8 @@ In the details of a program:
 
 In the recordings:
 
+The first entry is "Upcoming" when the server has scheduled recordings. It lists them, the earliest first. Press A on a recording to see its details. There you can cancel it, or skip an airing of a pass.
+
 | Button | Function |
 |---|---|
 | D-pad | Move in the list. Right goes from a show to its episodes. |

@@ -76,7 +76,7 @@ RecordingsList::RecordingsList()
         return true;
     }, true, true);
     this->registerAction("", brls::BUTTON_NAV_RIGHT, [this](brls::View*) {
-        if (!episodeColumn && !shows.empty()) {
+        if (!episodeColumn && !shows.empty() && shows[showIndex].itemCount() > 0) {
             setColumn(true);
         } else {
             this->shakeHighlight(brls::FocusDirection::RIGHT);
@@ -97,13 +97,15 @@ RecordingsList::RecordingsList()
         }
         if (!episodeColumn) {
             setColumn(true);
-        } else if (onPlay) {
+        } else if (const auto* job = focusedJob()) {
+            if (onJob) onJob(*job);
+        } else if (onPlay && focusedEpisode()) {
             onPlay(showIndex, episodeIndex, false);
         }
         return true;
     });
     this->registerAction("main/recordings/from_start"_i18n, brls::BUTTON_X, [this](brls::View*) {
-        if (episodeColumn && onPlay) {
+        if (episodeColumn && onPlay && focusedEpisode()) {
             onPlay(showIndex, episodeIndex, true);
         }
         return true;
@@ -116,8 +118,8 @@ void RecordingsList::setShows(std::vector<RecordedShow> newShows)
     std::string showId, episodeId;
     if (showIndex < shows.size()) {
         showId = shows[showIndex].show.id;
-        if (episodeIndex < shows[showIndex].episodes.size()) {
-            episodeId = shows[showIndex].episodes[episodeIndex].id;
+        if (episodeIndex < shows[showIndex].itemCount()) {
+            episodeId = shows[showIndex].itemId(episodeIndex);
         }
     }
     shows = std::move(newShows);
@@ -129,12 +131,13 @@ void RecordingsList::setShows(std::vector<RecordedShow> newShows)
     for (size_t i = 0; i < shows.size(); i++) {
         if (shows[i].show.id != showId) continue;
         newShow = i;
-        for (size_t j = 0; j < shows[i].episodes.size(); j++) {
-            if (shows[i].episodes[j].id == episodeId) newEpisode = j;
+        for (size_t j = 0; j < shows[i].itemCount(); j++) {
+            if (shows[i].itemId(j) == episodeId) newEpisode = j;
         }
     }
     if (newShow < shows.size()) {
-        newEpisode = std::min(newEpisode, shows[newShow].episodes.empty() ? 0 : shows[newShow].episodes.size() - 1);
+        size_t count = shows[newShow].itemCount();
+        newEpisode = std::min(newEpisode, count == 0 ? 0 : count - 1);
     }
     bool sameShow = newShow < shows.size() && shows[newShow].show.id == showId;
     showIndex = newShow;
@@ -157,6 +160,15 @@ const channels::Episode* RecordingsList::focusedEpisode() const
     return episodeIndex < episodes.size() ? &episodes[episodeIndex] : nullptr;
 }
 
+const channels::RecordingJob* RecordingsList::focusedJob() const
+{
+    if (!episodeColumn || showIndex >= shows.size()) {
+        return nullptr;
+    }
+    const auto& jobs = shows[showIndex].jobs;
+    return episodeIndex < jobs.size() ? &jobs[episodeIndex] : nullptr;
+}
+
 int RecordingsList::visibleRows() { return std::max(1, (int)((getHeight() + kRowGap) / (kRowHeight + kRowGap))); }
 
 void RecordingsList::setColumn(bool episodes)
@@ -175,7 +187,7 @@ void RecordingsList::move(int delta)
     }
     size_t& index = episodeColumn ? episodeIndex : showIndex;
     size_t& top = episodeColumn ? episodeTop : showTop;
-    size_t count = episodeColumn ? shows[showIndex].episodes.size() : shows.size();
+    size_t count = episodeColumn ? shows[showIndex].itemCount() : shows.size();
     if (count == 0) {
         return;
     }
@@ -201,6 +213,11 @@ void RecordingsList::move(int delta)
 
 void RecordingsList::focusChanged()
 {
+    // In "Upcoming", A opens the details of a job, and X does nothing.
+    bool upcoming = showIndex < shows.size() && shows[showIndex].upcoming;
+    this->updateActionHint(brls::BUTTON_A, upcoming ? "main/recordings/details"_i18n : "main/recordings/play"_i18n);
+    this->setActionAvailable(brls::BUTTON_X, !upcoming);
+    brls::Application::getGlobalHintsUpdateEvent()->fire();
     if (onFocusChange) {
         onFocusChange();
     }
@@ -221,10 +238,15 @@ void RecordingsList::draw(NVGcontext* vg, float x, float y, float width, float h
 
     float episodeX = x + kShowWidth + kColumnGap;
     float episodeWidth = width - kShowWidth - kColumnGap;
-    const auto& episodes = shows[showIndex].episodes;
-    for (size_t i = episodeTop; i < episodes.size() && i < episodeTop + visible; i++) {
+    const auto& entry = shows[showIndex];
+    for (size_t i = episodeTop; i < entry.itemCount() && i < episodeTop + visible; i++) {
         bool focused = episodeColumn && i == episodeIndex && this->isFocused();
-        drawEpisode(vg, episodes[i], focused, episodeX, y + (i - episodeTop) * (kRowHeight + kRowGap), episodeWidth);
+        float rowY = y + (i - episodeTop) * (kRowHeight + kRowGap);
+        if (entry.upcoming) {
+            drawJob(vg, entry.jobs[i], focused, episodeX, rowY, episodeWidth);
+        } else {
+            drawEpisode(vg, entry.episodes[i], focused, episodeX, rowY, episodeWidth);
+        }
     }
 }
 
@@ -237,8 +259,18 @@ void RecordingsList::drawShow(NVGcontext* vg, size_t index, float x, float y, fl
     NVGcolor background = focused ? style::programFocused() : selected ? style::channelCell() : style::programLater();
     fillRow(vg, x, y, width, background);
 
-    int texture = ImageCache::instance().texture(ImageCache::sized(entry.show.image_url, 192, 144));
-    if (texture) {
+    int texture = entry.upcoming ? 0 : ImageCache::instance().texture(ImageCache::sized(entry.show.image_url, 192, 144));
+    if (entry.upcoming) {
+        // A red record mark in place of the image.
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, x + 4, y + 4, kImageWidth, kRowHeight - 8, kRadius);
+        nvgFillColor(vg, style::background());
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgCircle(vg, x + 4 + kImageWidth / 2, y + kRowHeight / 2, 12);
+        nvgFillColor(vg, style::recording());
+        nvgFill(vg);
+    } else if (texture) {
         drawImageCover(vg, texture, x + 4, y + 4, kImageWidth, kRowHeight - 8, kRadius);
     }
 
@@ -315,6 +347,56 @@ void RecordingsList::drawEpisode(NVGcontext* vg, const channels::Episode& episod
         nvgFill(vg);
         nvgRestore(vg);
     }
+}
+
+void RecordingsList::drawJob(NVGcontext* vg, const channels::RecordingJob& job, bool focused, float x, float y,
+                             float width)
+{
+    fillRow(vg, x, y, width, focused ? style::programFocused() : style::programNow());
+    const channels::Airing& airing = *job.airing;
+
+    // A red dot for a job that records. A red ring for a skipped job.
+    nvgBeginPath(vg);
+    nvgCircle(vg, x + 16, y + kRowHeight / 2, 6);
+    if (job.skipped) {
+        nvgStrokeColor(vg, style::recording());
+        nvgStrokeWidth(vg, 2);
+        nvgStroke(vg);
+    } else {
+        nvgFillColor(vg, style::recording());
+        nvgFill(vg);
+    }
+    float textX = x + 34;
+
+    std::string line = style::displayTitle(airing);
+    std::string numbers;
+    if (airing.season_number) numbers = "S" + std::to_string(*airing.season_number);
+    if (airing.episode_number) numbers += (numbers.empty() ? "E" : " E") + std::to_string(*airing.episode_number);
+    if (!numbers.empty()) line += "   " + numbers;
+    if (!airing.episode_title.empty()) line += "   " + airing.episode_title;
+
+    std::time_t start = (std::time_t)airing.time;
+    std::tm local{};
+    localtime_r(&start, &local);
+    char day[32];
+    std::strftime(day, sizeof(day), "%a %b ", &local);
+    std::string details = std::string(day) + std::to_string(local.tm_mday) + "   " + style::clockTime(airing.time) +
+                          "   " + airing.channel + "   " +
+                          std::to_string(std::max(1, airing.duration / 60)) + " " + "main/recordings/minutes"_i18n;
+    int64_t now = (int64_t)std::time(nullptr);
+    if (job.skipped) {
+        details += "   " + "main/program/chip_skipped"_i18n;
+    } else if (airing.time <= now) {
+        details += "   " + "main/recordings/recording"_i18n;
+    }
+
+    nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+    nvgFontSize(vg, 20);
+    nvgFillColor(vg, focused ? style::textOnFocused() : style::text());
+    style::drawFittedText(vg, textX, y + 22, width - (textX - x) - 16, line);
+    nvgFontSize(vg, 16);
+    nvgFillColor(vg, focused ? nvgRGB(90, 70, 130) : style::secondaryText());
+    style::drawFittedText(vg, textX, y + 45, width - (textX - x) - 16, details);
 }
 
 }  // namespace channels_switch

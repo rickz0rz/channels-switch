@@ -95,7 +95,11 @@
     "confirm_delete": "Delete \"{}\"?",
     "confirm_delete_watched": "Delete {} watched episodes of \"{}\"?",
     "trash_note": "A deleted recording goes to the trash of the server. The web UI of the server can restore it.",
-    "deleted": "Deleted: {}"
+    "deleted": "Deleted: {}",
+    "upcoming": "Upcoming",
+    "upcoming_count": "Scheduled recordings: {}",
+    "upcoming_hint": "Select a recording to see its details. There you can cancel it, or skip an airing of a pass.",
+    "details": "Details"
   },
   "server": {
     "title": "Channels DVR server",
