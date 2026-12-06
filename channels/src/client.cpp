@@ -157,4 +157,16 @@ RecordingJob Client::set_job_skipped(const std::string& job_id, bool skipped) co
     return parse::recording_job(send("PUT", "/dvr/jobs/" + escape(job_id) + (skipped ? "/skip" : "/unskip")));
 }
 
+std::vector<RecordingRule> Client::recording_rules() const { return parse::recording_rules(get("/dvr/rules")); }
+
+RecordingRule Client::create_series_pass(const Airing& airing, bool new_only) const
+{
+    if (airing.series_id.empty()) {
+        throw std::invalid_argument("The airing has no series identifier");
+    }
+    return parse::recording_rule(send("POST", "/dvr/rules/new", parse::new_pass_request(airing, new_only)));
+}
+
+void Client::delete_rule(const std::string& rule_id) const { send("DELETE", "/dvr/rules/" + escape(rule_id)); }
+
 }  // namespace channels

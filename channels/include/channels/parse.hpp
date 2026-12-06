@@ -22,6 +22,11 @@ Episode episode(std::string_view json);
 std::vector<GuideChannel> guide(std::string_view json);
 std::vector<RecordingJob> recording_jobs(std::string_view json);
 RecordingJob recording_job(std::string_view json);
+std::vector<RecordingRule> recording_rules(std::string_view json);
+RecordingRule recording_rule(std::string_view json);
+
+// The body of POST /dvr/rules/new for a pass of the series of an airing, as the web UI sends it.
+std::string new_pass_request(const Airing& airing, bool new_only);
 
 // The body of POST /dvr/jobs/new for an airing: {Name, Time, Duration, Channels, Airing}. The
 // Airing value is the object from guide_json with the same channel and start time, unchanged.

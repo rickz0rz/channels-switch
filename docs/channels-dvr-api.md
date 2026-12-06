@@ -102,4 +102,6 @@ The web UI of the server (`/bundle.js`) uses these requests. The app uses all of
 | `POST /dvr/jobs/new` | Schedules one recording. The body is `{"Name", "Time", "Duration", "Channels", "Airing"}`. `Time` and `Duration` include the padding. `Airing` is the airing object of the guide. The response is the new job. |
 | `DELETE /dvr/jobs/{id}` | Deletes a job. For a job of a pass, the app sends `skip` instead. We did not test if the pass makes a deleted job again. |
 | `PUT /dvr/jobs/{id}/skip`, `PUT /dvr/jobs/{id}/unskip` | Skips a job of a pass, or records it again. The response is the job. |
-| `POST /dvr/rules/new`, `DELETE /dvr/rules/{id}` | Makes or deletes a recording rule (pass). Not examined in detail. |
+| `GET /dvr/rules` | The recording rules. A pass for a series has `EQ.SeriesID`. `EQ.Tags` is `"New"` for a pass of new episodes only. |
+| `POST /dvr/rules/new` | Makes a rule. For a series pass, the web UI sends `{"Name", "Image", "EQ": {"SeriesID", "Tags": "New"}}`, and also `KeepOnly` and `KeepNum` from its own settings. Without `Tags`, the pass records all episodes. Not tested on a server. |
+| `DELETE /dvr/rules/{id}` | Deletes a rule. The web UI asks first. Not tested on a server. |

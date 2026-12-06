@@ -76,16 +76,24 @@
 
             <brls:Button
                 id="program/watch"
-                width="320"
+                width="230"
                 height="56"
                 style="primary"
                 text="" />
 
             <brls:Button
                 id="program/record"
-                width="280"
+                width="200"
                 height="56"
-                marginLeft="20"
+                marginLeft="16"
+                style="bordered"
+                text="" />
+
+            <brls:Button
+                id="program/pass"
+                width="190"
+                height="56"
+                marginLeft="16"
                 style="bordered"
                 text="" />
 

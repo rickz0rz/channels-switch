@@ -178,4 +178,15 @@ struct RecordingJob {
     }
 };
 
+// GET /dvr/rules: a recording rule. The apps call a rule for a series a "pass".
+struct RecordingRule {
+    std::string id;
+    std::string name;
+    std::string image;
+    std::string series_id;  // EQ.SeriesID. Empty for a rule that is not for one series.
+    bool new_only = false;  // EQ.Tags is "New": the rule records only new episodes.
+    bool paused = false;
+    int num_jobs = 0;
+};
+
 }  // namespace channels

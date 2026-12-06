@@ -133,6 +133,8 @@ In the details of a program:
 | Record | Schedule a recording of this airing. The recording has no padding. |
 | Cancel recording | Delete the scheduled recording. When the recording has started, the button is "Stop recording", and the app asks first. |
 | Skip this airing | For an airing that a pass records: do not record this airing. The pass continues. "Record" undoes the skip. |
+| Add pass | Make a pass for the series: record new episodes, or record all episodes. |
+| Remove pass | Delete the pass of the series. The app asks first. |
 
 In the recordings:
 

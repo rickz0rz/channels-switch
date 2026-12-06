@@ -69,7 +69,18 @@
     "skipped": "Airing skipped.",
     "confirm_stop": "Stop the recording of \"{}\"?",
     "chip_record": "Record",
-    "chip_skipped": "Skipped"
+    "chip_skipped": "Skipped",
+    "add_pass": "Add pass",
+    "remove_pass": "Remove pass",
+    "remove": "Remove",
+    "pass_new": "Pass: new episodes of this series.",
+    "pass_all": "Pass: all episodes of this series.",
+    "pass_paused": "The pass is paused.",
+    "pass_new_option": "Record new episodes",
+    "pass_all_option": "Record all episodes",
+    "pass_added": "Pass added.",
+    "pass_removed": "Pass removed.",
+    "confirm_remove_pass": "Remove the pass for \"{}\"?"
   },
   "applet_mode": "Applet mode: the network and memory are limited. For best results, hold R and start a game to open the app.",
   "recordings": {

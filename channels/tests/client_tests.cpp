@@ -145,3 +145,39 @@ TEST_CASE_FIXTURE(Fixture, "a job records the airing at its start time on each o
     CHECK_FALSE(jobs[0].records(airing));
 }
 
+TEST_CASE_FIXTURE(Fixture, "recording rules read the series and the new-only filter")
+{
+    auto rules = client.recording_rules();
+    REQUIRE(rules.size() == 2);
+    CHECK(rules[0].id == "2");
+    CHECK(rules[0].series_id == "10002");
+    CHECK(rules[0].new_only);
+    CHECK_FALSE(rules[0].paused);
+    CHECK(rules[0].num_jobs == 1);
+    CHECK_FALSE(rules[1].new_only);
+    CHECK(rules[1].paused);
+}
+
+TEST_CASE_FIXTURE(Fixture, "a series pass sends the body of the web UI")
+{
+    channels::Airing airing;
+    airing.title = "Example Show";
+    airing.series_id = "10002";
+    airing.image = "https://example.com/p.jpg";
+    client.create_series_pass(airing, true);
+    client.create_series_pass(airing, false);
+    client.delete_rule("7");
+    REQUIRE(transport->requests.size() == 3);
+    CHECK(transport->requests[0] == "POST http://dvr.test:8089/dvr/rules/new");
+    auto newOnly = nlohmann::json::parse(transport->bodies[0]);
+    CHECK(newOnly["Name"] == "Example Show");
+    CHECK(newOnly["Image"] == "https://example.com/p.jpg");
+    CHECK(newOnly["EQ"] == nlohmann::json({{"SeriesID", "10002"}, {"Tags", "New"}}));
+    auto all = nlohmann::json::parse(transport->bodies[1]);
+    CHECK(all["EQ"] == nlohmann::json({{"SeriesID", "10002"}}));
+    CHECK(transport->requests[2] == "DELETE http://dvr.test:8089/dvr/rules/7");
+
+    airing.series_id.clear();
+    CHECK_THROWS_AS(client.create_series_pass(airing, true), std::invalid_argument);
+}
+

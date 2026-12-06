@@ -258,6 +258,43 @@ std::vector<RecordingJob> recording_jobs(std::string_view text) { return read_ar
 
 RecordingJob recording_job(std::string_view text) { return read_job(json::parse(text)); }
 
+namespace {
+
+RecordingRule read_rule(const json& j)
+{
+    RecordingRule r;
+    r.id = get<std::string>(j, "ID");
+    r.name = get<std::string>(j, "Name");
+    r.image = get<std::string>(j, "Image");
+    r.paused = get<bool>(j, "Paused");
+    r.num_jobs = get<int>(j, "NumJobs");
+    auto eq = j.find("EQ");
+    if (eq != j.end() && eq->is_object()) {
+        r.series_id = get<std::string>(*eq, "SeriesID");
+        r.new_only = get<std::string>(*eq, "Tags") == "New";
+    }
+    return r;
+}
+
+}  // namespace
+
+std::vector<RecordingRule> recording_rules(std::string_view text) { return read_array<RecordingRule>(text, read_rule); }
+
+RecordingRule recording_rule(std::string_view text) { return read_rule(json::parse(text)); }
+
+std::string new_pass_request(const Airing& airing, bool new_only)
+{
+    json eq = {{"SeriesID", airing.series_id}};
+    if (new_only) {
+        eq["Tags"] = "New";
+    }
+    json body = {{"Name", airing.title}, {"EQ", eq}};
+    if (!airing.image.empty()) {
+        body["Image"] = airing.image;
+    }
+    return body.dump();
+}
+
 std::string new_job_request(std::string_view guide_json, const Airing& airing)
 {
     json guide = json::parse(guide_json);

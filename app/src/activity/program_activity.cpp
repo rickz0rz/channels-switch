@@ -91,7 +91,12 @@ ProgramView::ProgramView(const channels::GuideChannelInfo& channel, const channe
         onRecordPressed();
         return true;
     });
+    passButton->registerClickAction([this](brls::View*) {
+        onPassPressed();
+        return true;
+    });
     updateRecordState();
+    loadPass();
 }
 
 void ProgramView::updateRecordState()
@@ -129,6 +134,128 @@ void ProgramView::updateRecordState()
     record->setText(label);
     // A program that has ended cannot be recorded or changed.
     record->setVisibility(ended ? brls::Visibility::GONE : brls::Visibility::VISIBLE);
+
+    if (pass) {
+        std::string passState = pass->new_only ? "main/program/pass_new"_i18n : "main/program/pass_all"_i18n;
+        if (pass->paused) passState += " " + "main/program/pass_paused"_i18n;
+        recordState->setText(state.empty() ? passState : state + "\n" + passState);
+        recordState->setVisibility(brls::Visibility::VISIBLE);
+    }
+    passButton->setText(!passLoaded || busy ? "main/program/wait"_i18n
+                        : pass          ? "main/program/remove_pass"_i18n
+                                        : "main/program/add_pass"_i18n);
+    // A pass needs the series of the program.
+    passButton->setVisibility(airing.series_id.empty() ? brls::Visibility::GONE : brls::Visibility::VISIBLE);
+}
+
+void ProgramView::loadPass()
+{
+    auto client = channels_switch::client();
+    if (!client || airing.series_id.empty()) {
+        return;
+    }
+    std::string seriesId = airing.series_id;
+    ASYNC_RETAIN
+    brls::async([ASYNC_TOKEN, client, seriesId]() {
+        std::optional<channels::RecordingRule> found;
+        std::string error;
+        try {
+            for (auto& rule : client->recording_rules()) {
+                if (rule.series_id == seriesId) {
+                    found = std::move(rule);
+                    break;
+                }
+            }
+        } catch (const std::exception& e) {
+            error = e.what();
+        }
+        brls::sync([ASYNC_TOKEN, found, error]() {
+            ASYNC_RELEASE
+            if (!error.empty()) {
+                brls::Logger::warning("Cannot get the recording rules: {}", error);
+                return;
+            }
+            this->pass = found;
+            this->passLoaded = true;
+            this->updateRecordState();
+        });
+    });
+}
+
+void ProgramView::onPassPressed()
+{
+    auto client = channels_switch::client();
+    if (busy || !passLoaded || !client) {
+        return;
+    }
+    if (pass) {
+        std::string id = pass->id;
+        auto remove = [this, client, id]() {
+            changePass(
+                [client, id]() {
+                    client->delete_rule(id);
+                    return std::optional<channels::RecordingRule>();
+                },
+                "main/program/pass_removed"_i18n);
+        };
+        auto* dialog = new brls::Dialog(brls::getStr("main/program/confirm_remove_pass", pass->name));
+        dialog->addButton("main/recordings/cancel"_i18n, []() {});
+        dialog->addButton("main/program/remove"_i18n, remove);
+        dialog->open();
+        return;
+    }
+    std::vector<std::string> items = {"main/program/pass_new_option"_i18n, "main/program/pass_all_option"_i18n};
+    channels::Airing value = airing;
+    auto* dropdown = new brls::Dropdown("main/program/add_pass"_i18n, items, [this, client, value](int selected) {
+        if (selected < 0) return;
+        bool newOnly = selected == 0;
+        changePass([client, value, newOnly]() { return std::optional<channels::RecordingRule>(
+                                                    client->create_series_pass(value, newOnly)); },
+                   "main/program/pass_added"_i18n);
+    });
+    brls::Application::pushActivity(new brls::Activity(dropdown));
+}
+
+void ProgramView::changePass(std::function<std::optional<channels::RecordingRule>()> change, std::string doneText)
+{
+    busy = true;
+    updateRecordState();
+    channels::Airing value = airing;
+    ASYNC_RETAIN
+    brls::async([ASYNC_TOKEN, change, doneText, value]() {
+        std::optional<channels::RecordingRule> result;
+        std::optional<channels::RecordingJob> newJob;
+        std::string error;
+        try {
+            result = change();
+            for (auto& item : channels_switch::client()->recording_jobs()) {
+                if (item.records(value)) {
+                    newJob = std::move(item);
+                    break;
+                }
+            }
+        } catch (const std::exception& e) {
+            error = e.what();
+        }
+        brls::sync([ASYNC_TOKEN, result, newJob, error, doneText]() {
+            ASYNC_RELEASE
+            this->busy = false;
+            if (!error.empty()) {
+                brls::Logger::error("Cannot change the pass of \"{}\": {}", this->airing.title, error);
+                brls::Application::notify("main/recordings/change_error"_i18n);
+            } else {
+                brls::Logger::info("Pass of \"{}\": {}", this->airing.title,
+                                   result ? "rule " + result->id : std::string("removed"));
+                this->pass = result;
+                this->job = newJob;
+                brls::Application::notify(doneText);
+                if (this->onJobsChanged) {
+                    this->onJobsChanged();
+                }
+            }
+            this->updateRecordState();
+        });
+    });
 }
 
 void ProgramView::onRecordPressed()

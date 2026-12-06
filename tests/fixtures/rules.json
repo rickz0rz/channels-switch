@@ -1,0 +1,51 @@
+[
+  {
+    "Duplicates": false,
+    "EQ": {
+      "SeriesID": "10002",
+      "Tags": "New"
+    },
+    "GT": null,
+    "ID": "2",
+    "IN": null,
+    "Image": "https://example.com/p.jpg",
+    "KeepNum": 0,
+    "KeepOnly": "unwatched",
+    "LT": null,
+    "Limit": 0,
+    "NE": null,
+    "NI": null,
+    "Name": "Example Show 2",
+    "NumJobs": 1,
+    "PaddingEnd": 300,
+    "PaddingStart": 60,
+    "Paused": false,
+    "Priority": 0,
+    "Rerecord": false,
+    "UpdatedAt": 1746849168545
+  },
+  {
+    "Duplicates": false,
+    "EQ": {
+      "SeriesID": "10003"
+    },
+    "GT": null,
+    "ID": "3",
+    "IN": null,
+    "Image": "https://example.com/p.jpg",
+    "KeepNum": 0,
+    "KeepOnly": "unwatched",
+    "LT": null,
+    "Limit": 0,
+    "NE": null,
+    "NI": null,
+    "Name": "Example Show 3",
+    "NumJobs": 0,
+    "PaddingEnd": 180,
+    "PaddingStart": 60,
+    "Paused": true,
+    "Priority": 0,
+    "Rerecord": false,
+    "UpdatedAt": 1746849173763
+  }
+]
