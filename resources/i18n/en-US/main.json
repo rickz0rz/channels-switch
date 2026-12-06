@@ -72,8 +72,15 @@
     "recorded": "Recorded",
     "mark_watched": "Mark as watched",
     "mark_unwatched": "Mark as not watched",
-    "select_episode": "Select an episode first.",
-    "change_error": "The server did not accept the change."
+    "change_error": "The server did not accept the change.",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "delete_watched": "Delete watched episodes ({})",
+    "no_watched": "This show has no watched episodes.",
+    "confirm_delete": "Delete \"{}\"?",
+    "confirm_delete_watched": "Delete {} watched episodes of \"{}\"?",
+    "trash_note": "A deleted recording goes to the trash of the server. The web UI of the server can restore it.",
+    "deleted": "Deleted: {}"
   },
   "server": {
     "title": "Channels DVR server",

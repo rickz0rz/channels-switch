@@ -21,8 +21,13 @@ private:
     void showMessage(const std::string& text);
     void updateHeader();
     void play(size_t show, size_t episode, bool fromStart);
-    // The Options menu (+) of the focused episode.
+    // The Options menu (+): for an episode, watch state and Delete. For a show, "Delete watched
+    // episodes".
     void showOptions();
+    // Asks before a delete. Cancel has the focus.
+    void confirmDelete(const std::string& question, std::vector<std::string> fileIds);
+    // Moves the recordings to the trash of the server, then loads the list again.
+    void deleteRecordings(std::vector<std::string> fileIds);
     // Sends the watch state to the server, then loads the list again.
     void setWatched(const std::string& fileId, bool watched);
 

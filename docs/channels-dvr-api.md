@@ -90,7 +90,7 @@ The client does not use these endpoints yet.
 
 ## Requests that change the server
 
-The web UI of the server (`/bundle.js`) uses these requests. The app uses the first three. We tested them on one recording.
+The web UI of the server (`/bundle.js`) uses these requests. The app uses the first three. We tested them, and `undelete`, on single recordings. After a delete, `GET /dvr/files/{id}` has `"Deleted": true`, and `GET /api/v1/episodes` does not include the recording.
 
 | Request | Function |
 |---|---|

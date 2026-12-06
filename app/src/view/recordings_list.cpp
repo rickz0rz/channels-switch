@@ -123,13 +123,18 @@ void RecordingsList::setShows(std::vector<RecordedShow> newShows)
     shows = std::move(newShows);
 
     size_t newShow = std::min(showIndex, shows.empty() ? 0 : shows.size() - 1);
-    size_t newEpisode = 0;
+    // When the episode is gone (for example after a delete), the focus goes to the episode that
+    // is now at the same place.
+    size_t newEpisode = episodeIndex;
     for (size_t i = 0; i < shows.size(); i++) {
         if (shows[i].show.id != showId) continue;
         newShow = i;
         for (size_t j = 0; j < shows[i].episodes.size(); j++) {
             if (shows[i].episodes[j].id == episodeId) newEpisode = j;
         }
+    }
+    if (newShow < shows.size()) {
+        newEpisode = std::min(newEpisode, shows[newShow].episodes.empty() ? 0 : shows[newShow].episodes.size() - 1);
     }
     bool sameShow = newShow < shows.size() && shows[newShow].show.id == showId;
     showIndex = newShow;

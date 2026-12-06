@@ -223,21 +223,100 @@ void RecordingsView::play(size_t showIndex, size_t episodeIndex, bool fromStart)
 
 void RecordingsView::showOptions()
 {
-    const channels::Episode* episode = list->focusedEpisode();
-    if (!episode) {
-        brls::Application::notify("main/recordings/select_episode"_i18n);
+    const auto& shows = list->getShows();
+    if (shows.empty()) {
         return;
     }
+    const auto& entry = shows[list->focusedShowIndex()];
+    const channels::Episode* episode = list->focusedEpisode();
+
+    if (!episode) {
+        // The show column has the focus: actions for the whole show.
+        std::vector<std::string> watchedIds;
+        for (const auto& item : entry.episodes) {
+            if (item.watched) {
+                watchedIds.push_back(item.id);
+            }
+        }
+        if (watchedIds.empty()) {
+            brls::Application::notify("main/recordings/no_watched"_i18n);
+            return;
+        }
+        std::string name = entry.show.name;
+        std::vector<std::string> items = {brls::getStr("main/recordings/delete_watched", watchedIds.size())};
+        auto* dropdown = new brls::Dropdown("main/guide/options"_i18n, items, [this, watchedIds, name](int selected) {
+            if (selected != 0) return;
+            std::string question = brls::getStr("main/recordings/confirm_delete_watched", watchedIds.size(), name);
+            brls::sync([this, watchedIds, question]() { confirmDelete(question, watchedIds); });
+        });
+        brls::Application::pushActivity(new brls::Activity(dropdown));
+        return;
+    }
+
     bool watched = episode->watched;
     std::string fileId = episode->id;
-    std::vector<std::string> items = {watched ? "main/recordings/mark_unwatched"_i18n
-                                              : "main/recordings/mark_watched"_i18n};
-    auto* dropdown = new brls::Dropdown("main/guide/options"_i18n, items, [this, fileId, watched](int selected) {
+    std::string name = entry.show.name;
+    std::string numbers = shortSeasonEpisode(*episode);
+    if (!episode->episode_title.empty()) {
+        name += " - " + episode->episode_title;
+    } else if (!numbers.empty()) {
+        name += " " + numbers;
+    }
+    std::vector<std::string> items = {
+        watched ? "main/recordings/mark_unwatched"_i18n : "main/recordings/mark_watched"_i18n,
+        "main/recordings/delete"_i18n,
+    };
+    auto* dropdown = new brls::Dropdown("main/guide/options"_i18n, items, [this, fileId, watched, name](int selected) {
         if (selected == 0) {
             setWatched(fileId, !watched);
+        } else if (selected == 1) {
+            std::string question = brls::getStr("main/recordings/confirm_delete", name);
+            // Open the dialog after this menu closes.
+            brls::sync([this, fileId, question]() { confirmDelete(question, {fileId}); });
         }
     });
     brls::Application::pushActivity(new brls::Activity(dropdown));
+}
+
+void RecordingsView::confirmDelete(const std::string& question, std::vector<std::string> fileIds)
+{
+    auto* dialog = new brls::Dialog(question + "\n\n" + "main/recordings/trash_note"_i18n);
+    // Cancel is the first button, so it has the focus.
+    dialog->addButton("main/recordings/cancel"_i18n, []() {});
+    dialog->addButton("main/recordings/delete"_i18n, [this, fileIds]() { deleteRecordings(fileIds); });
+    dialog->open();
+}
+
+void RecordingsView::deleteRecordings(std::vector<std::string> fileIds)
+{
+    auto client = channels_switch::client();
+    if (!client) {
+        return;
+    }
+    ASYNC_RETAIN
+    brls::async([ASYNC_TOKEN, client, fileIds]() {
+        std::string error;
+        size_t deleted = 0;
+        for (const auto& id : fileIds) {
+            try {
+                client->delete_recording(id);
+                brls::Logger::info("Recording {}: deleted (moved to the trash)", id);
+                deleted++;
+            } catch (const std::exception& e) {
+                error = e.what();
+                brls::Logger::error("Cannot delete recording {}: {}", id, error);
+            }
+        }
+        brls::sync([ASYNC_TOKEN, deleted, error]() {
+            ASYNC_RELEASE
+            if (!error.empty()) {
+                brls::Application::notify("main/recordings/change_error"_i18n);
+            } else {
+                brls::Application::notify(brls::getStr("main/recordings/deleted", deleted));
+            }
+            this->load();
+        });
+    });
 }
 
 void RecordingsView::setWatched(const std::string& fileId, bool watched)
