@@ -7,7 +7,7 @@
 #include "ui/image_cache.hpp"
 #include "view/recordings_list.hpp"
 
-namespace chanswitch {
+namespace channels_switch {
 
 class RecordingsView : public brls::Box {
 public:
@@ -35,4 +35,4 @@ public:
     brls::View* createContentView() override;
 };
 
-}  // namespace chanswitch
+}  // namespace channels_switch

@@ -7,7 +7,7 @@
 #include "ui/image_cache.hpp"
 #include "view/guide_grid.hpp"
 
-namespace chanswitch {
+namespace channels_switch {
 
 class GuideView : public brls::Box {
 public:
@@ -43,4 +43,4 @@ private:
 struct PlayQueue;
 PlayQueue makeLiveQueue(const std::vector<GuideRow>& rows, size_t index);
 
-}  // namespace chanswitch
+}  // namespace channels_switch

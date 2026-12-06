@@ -10,7 +10,7 @@
 
 using namespace brls::literals;
 
-namespace chanswitch {
+namespace channels_switch {
 namespace {
 
 constexpr float kRulerHeight = 40;
@@ -390,4 +390,4 @@ void GuideGrid::drawRow(NVGcontext* vg, size_t index, float x, float y, float wi
     nvgRestore(vg);
 }
 
-}  // namespace chanswitch
+}  // namespace channels_switch

@@ -10,7 +10,7 @@
 
 #include "channels/discovery.hpp"
 
-namespace chanswitch {
+namespace channels_switch {
 
 class ServerView : public brls::Box {
 public:
@@ -43,4 +43,4 @@ private:
     bool firstRun;
 };
 
-}  // namespace chanswitch
+}  // namespace channels_switch

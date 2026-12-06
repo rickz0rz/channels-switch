@@ -6,7 +6,7 @@
 
 using namespace brls::literals;
 
-namespace chanswitch {
+namespace channels_switch {
 namespace {
 
 std::string join(const std::vector<std::string>& items, const std::string& separator, size_t limit)
@@ -98,4 +98,4 @@ brls::View* ProgramActivity::createContentView()
     return frame;
 }
 
-}  // namespace chanswitch
+}  // namespace channels_switch

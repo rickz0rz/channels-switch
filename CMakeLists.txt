@@ -1,7 +1,7 @@
-# chanswitch: a Channels DVR client for the Nintendo Switch, with a Borealis UI.
+# channels-switch: a Channels DVR client for the Nintendo Switch, with a Borealis UI.
 #
 # Desktop:  cmake -B build -DPLATFORM_DESKTOP=ON && cmake --build build
-# Switch:   cmake -B build_switch -DPLATFORM_SWITCH=ON && cmake --build build_switch --target chanswitch.nro
+# Switch:   cmake -B build_switch -DPLATFORM_SWITCH=ON && cmake --build build_switch --target channels-switch.nro
 
 cmake_minimum_required(VERSION 3.18)
 
@@ -24,12 +24,16 @@ endif ()
 # The Borealis toolchain must come before project(). On the Switch, it loads the devkitPro toolchain.
 include(${BOREALIS_LIBRARY}/cmake/toolchain.cmake)
 
-project(chanswitch C CXX)
+project(channels-switch C CXX)
 set(VERSION_MAJOR "0")
 set(VERSION_MINOR "1")
 set(VERSION_ALTER "0")
 set(PROJECT_AUTHOR "rickz0rz")
-set(PROJECT_ICON ${BOREALIS_DIR}/resources/img/demo_icon.jpg)
+# The icon of the Switch menu: a 256x256 JPEG. Until resources/icon.jpg exists, the Borealis demo icon is used.
+set(PROJECT_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/icon.jpg)
+if (NOT EXISTS ${PROJECT_ICON})
+    set(PROJECT_ICON ${BOREALIS_DIR}/resources/img/demo_icon.jpg)
+endif ()
 
 # Borealis and the Channels DVR client.
 add_subdirectory(${BOREALIS_LIBRARY} borealis)
@@ -100,7 +104,7 @@ add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}.resources)
 
 if (PLATFORM_SWITCH)
     add_custom_target(${PROJECT_NAME}.nro ALL DEPENDS ${PROJECT_NAME}
-        COMMAND ${NX_NACPTOOL_EXE} --create "chanswitch" "${PROJECT_AUTHOR}"
+        COMMAND ${NX_NACPTOOL_EXE} --create "Channels DVR for Nintendo Switch" "${PROJECT_AUTHOR}"
             "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}" ${PROJECT_NAME}.nacp
         COMMAND ${NX_ELF2NRO_EXE} ${PROJECT_NAME}.elf ${PROJECT_NAME}.nro
             --icon=${PROJECT_ICON} --nacp=${PROJECT_NAME}.nacp --romfsdir=${STAGED_RESOURCES}

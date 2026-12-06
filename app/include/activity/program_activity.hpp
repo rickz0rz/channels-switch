@@ -8,7 +8,7 @@
 #include "channels/models.hpp"
 #include "ui/image_cache.hpp"
 
-namespace chanswitch {
+namespace channels_switch {
 
 class ProgramView : public brls::Box {
 public:
@@ -38,4 +38,4 @@ private:
     std::function<void()> onWatch;
 };
 
-}  // namespace chanswitch
+}  // namespace channels_switch

@@ -9,7 +9,7 @@
 
 using namespace brls::literals;
 
-namespace chanswitch {
+namespace channels_switch {
 namespace {
 
 constexpr brls::Time kOsdShowTimeUs = 5 * 1000 * 1000;
@@ -147,7 +147,7 @@ PlayerView::PlayerView(PlayQueue queue)
         }
     });
 
-    brls::Application::getPlatform()->disableScreenDimming(true, "Playing video", "chanswitch");
+    brls::Application::getPlatform()->disableScreenDimming(true, "Playing video", "channels-switch");
     play(this->queue.index);
 }
 
@@ -156,7 +156,7 @@ PlayerView::~PlayerView()
     MpvPlayer::instance().getEvent()->unsubscribe(playerSubscription);
     MpvPlayer::instance().stop();
     ImageCache::instance().setPaused(false);
-    brls::Application::getPlatform()->disableScreenDimming(false, "", "chanswitch");
+    brls::Application::getPlatform()->disableScreenDimming(false, "", "channels-switch");
 }
 
 void PlayerView::play(size_t index)
@@ -525,4 +525,4 @@ PlayerActivity::PlayerActivity(PlayQueue queue)
 
 brls::View* PlayerActivity::createContentView() { return new PlayerView(queue); }
 
-}  // namespace chanswitch
+}  // namespace channels_switch

@@ -7,7 +7,7 @@
 #include <nlohmann/json.hpp>
 #include <sys/stat.h>
 
-namespace chanswitch {
+namespace channels_switch {
 namespace {
 
 std::shared_ptr<channels::Client> g_client;
@@ -17,10 +17,10 @@ brls::VoidEvent g_server_changed;
 std::string config_file_path()
 {
 #ifdef __SWITCH__
-    return "sdmc:/config/chanswitch/config.json";
+    return "sdmc:/config/channels-switch/config.json";
 #else
     const char* home = std::getenv("HOME");
-    return std::string(home ? home : ".") + "/.config/chanswitch/config.json";
+    return std::string(home ? home : ".") + "/.config/channels-switch/config.json";
 #endif
 }
 
@@ -103,7 +103,7 @@ AppConfig load_config(int argc, char* argv[])
     read_config_file(result);
 
 #ifndef __SWITCH__
-    if (const char* env = std::getenv("CHANSWITCH_SERVER"); env && *env) {
+    if (const char* env = std::getenv("CHANNELS_SWITCH_SERVER"); env && *env) {
         result.server_url = env;
         result.server_name.clear();
     }
@@ -143,4 +143,4 @@ brls::VoidEvent* server_changed() { return &g_server_changed; }
 const AppConfig& config() { return g_config; }
 void set_config(AppConfig config) { g_config = std::move(config); }
 
-}  // namespace chanswitch
+}  // namespace channels_switch

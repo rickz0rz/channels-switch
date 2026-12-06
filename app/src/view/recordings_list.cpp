@@ -9,7 +9,7 @@
 
 using namespace brls::literals;
 
-namespace chanswitch {
+namespace channels_switch {
 namespace {
 
 constexpr float kRowHeight = 62;
@@ -290,4 +290,4 @@ void RecordingsList::drawEpisode(NVGcontext* vg, const channels::Episode& episod
     }
 }
 
-}  // namespace chanswitch
+}  // namespace channels_switch

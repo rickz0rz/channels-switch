@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <ctime>
 
-namespace chanswitch::style {
+namespace channels_switch::style {
 
 void applyTheme()
 {
@@ -19,7 +19,7 @@ void applyTheme()
     theme.addColor("brls/button/highlight_enabled_text", channelCellFocused());
     theme.addColor("brls/applet_frame/separator", nvgRGB(70, 55, 100));
     theme.addColor("brls/list/listItem_value_color", channelCellFocused());
-    theme.addColor("chanswitch/secondary_text", secondaryText());
+    theme.addColor("channels-switch/secondary_text", secondaryText());
 }
 
 static std::string formatLocal(int64_t unixSeconds, const char* format)
@@ -128,4 +128,4 @@ void addChip(brls::Box* box, const std::string& text, NVGcolor background, NVGco
     box->addView(chip);
 }
 
-}  // namespace chanswitch::style
+}  // namespace channels_switch::style

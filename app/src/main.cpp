@@ -1,4 +1,4 @@
-// chanswitch: a Channels DVR client.
+// channels-switch: a Channels DVR client.
 //
 // Arguments:
 //   -s <url>  The server URL, for example http://192.0.2.10:8089. Without it, the app uses the
@@ -53,12 +53,12 @@ void set_log_file(const char* path)
 }  // namespace
 
 #ifndef __SWITCH__
-// Presses buttons from the CHANSWITCH_TEST_INPUT environment variable, for tests on the desktop.
+// Presses buttons from the CHANNELS_SWITCH_TEST_INPUT environment variable, for tests on the desktop.
 // The value is a list such as "down,down,right,a,wait,x". The first button comes after 5 seconds,
 // then one each half second. "wait" adds one second.
 static void scheduleTestInput()
 {
-    const char* value = std::getenv("CHANSWITCH_TEST_INPUT");
+    const char* value = std::getenv("CHANNELS_SWITCH_TEST_INPUT");
     if (!value || !*value) {
         return;
     }
@@ -111,18 +111,18 @@ int main(int argc, char* argv[])
         }
     }
 
-    auto config = chanswitch::load_config(argc, argv);
+    auto config = channels_switch::load_config(argc, argv);
     if (!config.log_file.empty()) {
         set_log_file(config.log_file.c_str());
     }
     if (!config.server_url.empty()) {
         brls::Logger::info("Server: {}", config.server_url);
-        chanswitch::set_client(std::make_shared<channels::Client>(config.server_url));
+        channels_switch::set_client(std::make_shared<channels::Client>(config.server_url));
     } else {
         brls::Logger::warning("No server URL. Searched: {}", config.config_path);
     }
-    chanswitch::MpvPlayer::setOptions({config.hwdec, config.deinterlace, config.mpv_log_level, config.audio_channels});
-    chanswitch::set_config(std::move(config));
+    channels_switch::MpvPlayer::setOptions({config.hwdec, config.deinterlace, config.mpv_log_level, config.audio_channels});
+    channels_switch::set_config(std::move(config));
 
     if (!brls::Application::init()) {
         brls::Logger::error("Unable to init Borealis application");
@@ -143,23 +143,23 @@ int main(int argc, char* argv[])
     // + opens the Options menu of the guide, which has "Exit". A global + would close the app at once.
     brls::Application::setGlobalQuit(false);
 
-    brls::Theme::getLightTheme().addColor("chanswitch/secondary_text", nvgRGB(110, 110, 110));
-    chanswitch::style::applyTheme();
+    brls::Theme::getLightTheme().addColor("channels-switch/secondary_text", nvgRGB(110, 110, 110));
+    channels_switch::style::applyTheme();
 
-    brls::Application::registerXMLView("RemoteImage", chanswitch::RemoteImage::create);
-    brls::Application::registerXMLView("GuideGrid", chanswitch::GuideGrid::create);
-    brls::Application::registerXMLView("GuideView", chanswitch::GuideView::create);
-    brls::Application::registerXMLView("RecordingsList", chanswitch::RecordingsList::create);
+    brls::Application::registerXMLView("RemoteImage", channels_switch::RemoteImage::create);
+    brls::Application::registerXMLView("GuideGrid", channels_switch::GuideGrid::create);
+    brls::Application::registerXMLView("GuideView", channels_switch::GuideView::create);
+    brls::Application::registerXMLView("RecordingsList", channels_switch::RecordingsList::create);
 
     brls::Application::pushActivity(new MainActivity());
-    if (!chanswitch::client()) {
+    if (!channels_switch::client()) {
         // No server is chosen: show the server screen first.
-        brls::Application::pushActivity(new chanswitch::ServerActivity(true), brls::TransitionAnimation::NONE);
+        brls::Application::pushActivity(new channels_switch::ServerActivity(true), brls::TransitionAnimation::NONE);
     }
-    if (const auto& url = chanswitch::config().play_url; !url.empty()) {
-        chanswitch::PlayQueue queue;
+    if (const auto& url = channels_switch::config().play_url; !url.empty()) {
+        channels_switch::PlayQueue queue;
         queue.items.push_back({url, "", url, false, 0});
-        brls::Application::pushActivity(new chanswitch::PlayerActivity(std::move(queue)), brls::TransitionAnimation::NONE);
+        brls::Application::pushActivity(new channels_switch::PlayerActivity(std::move(queue)), brls::TransitionAnimation::NONE);
     }
 
 #ifndef __SWITCH__

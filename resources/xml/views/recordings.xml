@@ -45,7 +45,7 @@
                 height="auto"
                 marginTop="4"
                 fontSize="20"
-                textColor="@theme/chanswitch/secondary_text"
+                textColor="@theme/channels-switch/secondary_text"
                 singleLine="true"
                 text="" />
 

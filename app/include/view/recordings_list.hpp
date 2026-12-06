@@ -11,7 +11,7 @@
 
 #include "channels/models.hpp"
 
-namespace chanswitch {
+namespace channels_switch {
 
 struct RecordedShow {
     channels::Show show;
@@ -60,4 +60,4 @@ std::string shortSeasonEpisode(const channels::Episode& episode);
 // "Dec 4" from the recording time.
 std::string recordedDate(const channels::Episode& episode);
 
-}  // namespace chanswitch
+}  // namespace channels_switch

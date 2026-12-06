@@ -13,7 +13,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace chanswitch {
+namespace channels_switch {
 
 class ImageCache {
 public:
@@ -74,4 +74,4 @@ void drawImageCover(NVGcontext* vg, int texture, float x, float y, float width, 
 // Draws a texture inside the rectangle and keeps its aspect ratio ("contain").
 void drawImageContain(NVGcontext* vg, int texture, float x, float y, float width, float height, float alpha = 1.0f);
 
-}  // namespace chanswitch
+}  // namespace channels_switch

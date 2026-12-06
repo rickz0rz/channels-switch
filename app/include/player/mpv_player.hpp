@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace chanswitch {
+namespace channels_switch {
 
 struct PlayerOptions {
     // The mpv hwdec value. An empty value selects the default of the platform.
@@ -109,4 +109,4 @@ private:
     brls::Event<PlayerEvent> event;
 };
 
-}  // namespace chanswitch
+}  // namespace channels_switch

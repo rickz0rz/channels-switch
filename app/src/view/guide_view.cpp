@@ -12,7 +12,7 @@
 
 using namespace brls::literals;
 
-namespace chanswitch {
+namespace channels_switch {
 namespace {
 
 constexpr int64_t kStepSeconds = 30 * 60;
@@ -53,7 +53,7 @@ PlayQueue makeLiveQueue(const std::vector<GuideRow>& rows, size_t index)
 {
     PlayQueue queue;
     queue.index = index;
-    auto client = chanswitch::client();
+    auto client = channels_switch::client();
     for (const auto& row : rows) {
         PlayItem item;
         item.title = row.channel.number + "  " + row.channel.name;
@@ -90,7 +90,7 @@ GuideView::GuideView()
     });
 
     // A new server has other channels: load the guide again.
-    serverChanged = chanswitch::server_changed()->subscribe([this]() {
+    serverChanged = channels_switch::server_changed()->subscribe([this]() {
         grid->setRows({}, 0, 0);
         this->load();
     });
@@ -98,11 +98,11 @@ GuideView::GuideView()
     load();
 }
 
-GuideView::~GuideView() { chanswitch::server_changed()->unsubscribe(serverChanged); }
+GuideView::~GuideView() { channels_switch::server_changed()->unsubscribe(serverChanged); }
 
 void GuideView::showOptions()
 {
-    const auto& config = chanswitch::config();
+    const auto& config = channels_switch::config();
     std::string server = "main/guide/change_server"_i18n;
     if (!config.server_url.empty()) {
         server += ": " + (config.server_name.empty() ? config.server_url : config.server_name);
@@ -127,7 +127,7 @@ void GuideView::showMessage(const std::string& text)
 
 void GuideView::load()
 {
-    auto client = chanswitch::client();
+    auto client = channels_switch::client();
     if (!client) {
         showMessage("main/guide/no_server"_i18n);
         return;
@@ -175,7 +175,7 @@ void GuideView::load()
 
 void GuideView::loadMore(int64_t from)
 {
-    auto client = chanswitch::client();
+    auto client = channels_switch::client();
     if (!client || loadingMore) {
         return;
     }
@@ -249,7 +249,7 @@ void GuideView::updateHeader()
 void GuideView::watch(size_t row)
 {
     const auto& rows = grid->getRows();
-    if (row >= rows.size() || !chanswitch::client()) {
+    if (row >= rows.size() || !channels_switch::client()) {
         return;
     }
     brls::Application::pushActivity(new PlayerActivity(makeLiveQueue(rows, row)), brls::TransitionAnimation::NONE);
@@ -265,4 +265,4 @@ void GuideView::showDetails(size_t row, const channels::Airing& airing)
     brls::Application::pushActivity(new ProgramActivity(rows[row].channel, airing, onWatch));
 }
 
-}  // namespace chanswitch
+}  // namespace channels_switch

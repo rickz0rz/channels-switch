@@ -1,4 +1,4 @@
-# chanswitch
+# Channels DVR for Nintendo Switch
 
 A Channels DVR client for the Nintendo Switch. The UI uses [Borealis](https://github.com/xfangfang/borealis), the same UI library as Switchfin. The app also builds for macOS, so you can test it without a Switch.
 
@@ -42,7 +42,7 @@ Then build:
 ```sh
 cmake -B build -DPLATFORM_DESKTOP=ON
 cmake --build build -j
-cd build && ./chanswitch
+cd build && ./channels-switch
 ```
 
 Run the app from the build folder. It reads its resources from `./resources`.
@@ -67,7 +67,9 @@ cmake -B build_switch -DPLATFORM_SWITCH=ON
 cmake --build build_switch -j
 ```
 
-The result is `build_switch/chanswitch.nro`.
+The result is `build_switch/channels-switch.nro`. Copy it to `sdmc:/switch/channels-switch/` on the SD card.
+
+The icon of the Switch menu comes from `resources/icon.jpg`, a 256x256 JPEG. When the file does not exist, the build uses the Borealis demo icon.
 
 ## Select the server
 
@@ -81,20 +83,20 @@ On macOS, the search needs the Local Network permission. macOS asks for it the f
 
 The app saves the server in a JSON file:
 
-- Switch: `sdmc:/config/chanswitch/config.json`
-- macOS: `~/.config/chanswitch/config.json`
+- Switch: `sdmc:/config/channels-switch/config.json`
+- macOS: `~/.config/channels-switch/config.json`
 
 ```json
 {
   "server_url": "http://192.0.2.10:8089",
   "server_name": "Living Room",
-  "log_file": "sdmc:/config/chanswitch/chanswitch.log"
+  "log_file": "sdmc:/config/channels-switch/channels-switch.log"
 }
 ```
 
 The app writes `server_url` and `server_name`. When it writes them, it keeps the other values. The other values are optional:
 
-On macOS, the `-s <url>` argument and the `CHANSWITCH_SERVER` environment variable replace the saved server for one run. They do not change the file.
+On macOS, the `-s <url>` argument and the `CHANNELS_SWITCH_SERVER` environment variable replace the saved server for one run. They do not change the file.
 
 Other arguments:
 
@@ -144,10 +146,10 @@ The progress bar of a recording shows the commercial breaks in yellow. The playe
 
 ## Test with button input on macOS
 
-The `CHANSWITCH_TEST_INPUT` environment variable presses buttons after the start. Use it to test screens without a controller. The value is a list of `up`, `down`, `left`, `right`, `a`, `b`, `x`, `y`, `lb`, `rb`, `plus`, `minus` and `wait`. The first button comes after 5 seconds. Each other button comes 0.5 seconds later. `wait` adds 1 second.
+The `CHANNELS_SWITCH_TEST_INPUT` environment variable presses buttons after the start. Use it to test screens without a controller. The value is a list of `up`, `down`, `left`, `right`, `a`, `b`, `x`, `y`, `lb`, `rb`, `plus`, `minus` and `wait`. The first button comes after 5 seconds. Each other button comes 0.5 seconds later. `wait` adds 1 second.
 
 ```sh
-CHANSWITCH_TEST_INPUT="down,down,right,a" ./chanswitch -s http://<server>:8089
+CHANNELS_SWITCH_TEST_INPUT="down,down,right,a" ./channels-switch -s http://<server>:8089
 ```
 
 ## Test in Ryujinx
@@ -155,7 +157,7 @@ CHANSWITCH_TEST_INPUT="down,down,right,a" ./chanswitch -s http://<server>:8089
 Ryujinx can run the app, but it has two limits for the player:
 
 - Its NVDEC emulation cannot decode MPEG-2. Set `"hwdec": "no"` in the configuration to use software decoding.
-- Version 1.4.0 stops with an error in its socket code when FFmpeg reads an HTTP stream. To test the player, copy a stream to the SD card and set `play_url` to its path, for example `/config/chanswitch/test.ts`.
+- Version 1.4.0 stops with an error in its socket code when FFmpeg reads an HTTP stream. To test the player, copy a stream to the SD card and set `play_url` to its path, for example `/config/channels-switch/test.ts`.
 
 ## Test the client library
 

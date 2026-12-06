@@ -9,7 +9,7 @@
 
 using namespace brls::literals;
 
-namespace chanswitch {
+namespace channels_switch {
 namespace {
 
 constexpr size_t kMaxSummary = 260;
@@ -105,7 +105,7 @@ void RecordingsView::showMessage(const std::string& text)
 
 void RecordingsView::load()
 {
-    auto client = chanswitch::client();
+    auto client = channels_switch::client();
     if (!client) {
         showMessage("main/guide/no_server"_i18n);
         return;
@@ -192,7 +192,7 @@ void RecordingsView::updateHeader()
 
 void RecordingsView::play(size_t showIndex, size_t episodeIndex, bool fromStart)
 {
-    auto client = chanswitch::client();
+    auto client = channels_switch::client();
     const auto& shows = list->getShows();
     if (!client || showIndex >= shows.size()) {
         return;
@@ -216,4 +216,4 @@ brls::View* RecordingsActivity::createContentView()
     return frame;
 }
 
-}  // namespace chanswitch
+}  // namespace channels_switch

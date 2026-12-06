@@ -12,7 +12,7 @@
 
 #include "channels/models.hpp"
 
-namespace chanswitch {
+namespace channels_switch {
 
 struct GuideRow {
     channels::GuideChannelInfo channel;
@@ -68,4 +68,4 @@ private:
 // Compares guide numbers such as "4.1" and "4.10" by their numeric parts.
 bool channelNumberLess(const std::string& a, const std::string& b);
 
-}  // namespace chanswitch
+}  // namespace channels_switch

@@ -10,7 +10,7 @@
 #include "player/mpv_player.hpp"
 #include "ui/image_cache.hpp"
 
-namespace chanswitch {
+namespace channels_switch {
 
 struct PlayItem {
     std::string title;     // For example "2.1 WAAA".
@@ -92,4 +92,4 @@ private:
     PlayQueue queue;
 };
 
-}  // namespace chanswitch
+}  // namespace channels_switch

@@ -8,7 +8,7 @@
 
 #include "channels/models.hpp"
 
-namespace chanswitch::style {
+namespace channels_switch::style {
 
 inline NVGcolor background() { return nvgRGB(24, 17, 36); }
 inline NVGcolor channelCell() { return nvgRGB(118, 94, 166); }
@@ -46,4 +46,4 @@ void addChip(brls::Box* box, const std::string& text, NVGcolor background, NVGco
 // Set the font, the size and the alignment before the call.
 void drawFittedText(NVGcontext* vg, float x, float y, float maxWidth, const std::string& text);
 
-}  // namespace chanswitch::style
+}  // namespace channels_switch::style
