@@ -16,7 +16,7 @@ public:
     static brls::View* create() { return new GuideView(); }
 
 private:
-    // The Options menu (+): change the server, or exit.
+    // The Options menu (+): change the server, show the About screen, or exit.
     void showOptions();
 
     // Gets the guide on a background thread, then shows it.

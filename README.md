@@ -121,7 +121,7 @@ In the guide:
 | L, R | Go up or down one page. |
 | Y | Get the guide again. |
 | − | Open the recordings. |
-| + | Open the Options menu: change the server, or exit. |
+| + | Open the Options menu: change the server, show the About screen, or exit. |
 
 In the recordings:
 

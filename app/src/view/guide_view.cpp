@@ -8,6 +8,7 @@
 #include "app_config.hpp"
 #include "ui/style.hpp"
 #include "view/recordings_view.hpp"
+#include "view/about_view.hpp"
 #include "view/server_view.hpp"
 
 using namespace brls::literals;
@@ -107,12 +108,14 @@ void GuideView::showOptions()
     if (!config.server_url.empty()) {
         server += ": " + (config.server_name.empty() ? config.server_url : config.server_name);
     }
-    std::vector<std::string> items = {server, "main/guide/exit"_i18n};
+    std::vector<std::string> items = {server, "main/guide/about"_i18n, "main/guide/exit"_i18n};
     auto* dropdown = new brls::Dropdown("main/guide/options"_i18n, items, [](int selected) {
+        // Open the next screen after this menu closes.
         if (selected == 0) {
-            // Open the server screen after this menu closes.
             brls::sync([]() { brls::Application::pushActivity(new ServerActivity(false)); });
         } else if (selected == 1) {
+            brls::sync([]() { brls::Application::pushActivity(new AboutActivity()); });
+        } else if (selected == 2) {
             brls::Application::quit();
         }
     });

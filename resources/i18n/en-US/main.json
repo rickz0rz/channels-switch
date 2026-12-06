@@ -47,7 +47,8 @@
     "no_data": "No guide data",
     "options": "Options",
     "change_server": "Change server",
-    "exit": "Exit"
+    "exit": "Exit",
+    "about": "About"
   },
   "program": {
     "watch_now": "Watch now",
@@ -84,5 +85,13 @@
     "error": "The server at {} does not answer.",
     "save_error": "Cannot save the server to {}",
     "exit": "Exit"
+  },
+  "about": {
+    "version": "Version {}",
+    "unofficial": "This is an unofficial client. It is not affiliated with Fancy Bits, LLC, the developer of Channels and Channels DVR. Channels and the Channels logo belong to Fancy Bits, LLC.",
+    "project": "Source code and issues",
+    "server": "Server",
+    "no_server": "No server is chosen.",
+    "libraries": "This app uses Borealis, mpv, FFmpeg, libcurl and nlohmann/json."
   }
 }
