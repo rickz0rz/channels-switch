@@ -42,7 +42,7 @@ Then build:
 ```sh
 cmake -B build -DPLATFORM_DESKTOP=ON
 cmake --build build -j
-cd build && ./chanswitch -s http://<server>:8089
+cd build && ./chanswitch
 ```
 
 Run the app from the build folder. It reads its resources from `./resources`.
@@ -69,9 +69,17 @@ cmake --build build_switch -j
 
 The result is `build_switch/chanswitch.nro`.
 
+## Select the server
+
+At the first start, the app shows the server screen. The screen lists the Channels DVR servers that it finds on the local network with Bonjour. Select a server, or select "Enter an address" and type the address of the server, for example `192.0.2.10` or `dvr.local:9000`. The app adds `http://` and the port 8089 when they are not in the address.
+
+The app saves the server only when the server answers. To change the server later, press + in the guide and select "Change server".
+
+On macOS, the search needs the Local Network permission. macOS asks for it the first time the app searches. If the app starts from a terminal, macOS asks for the permission of the terminal app. Ryujinx can also search, but only when it starts from Finder or with `open`.
+
 ## Configuration
 
-The app reads `server_url` from a JSON file:
+The app saves the server in a JSON file:
 
 - Switch: `sdmc:/config/chanswitch/config.json`
 - macOS: `~/.config/chanswitch/config.json`
@@ -79,22 +87,14 @@ The app reads `server_url` from a JSON file:
 ```json
 {
   "server_url": "http://192.0.2.10:8089",
+  "server_name": "Living Room",
   "log_file": "sdmc:/config/chanswitch/chanswitch.log"
 }
 ```
 
-Only `server_url` is necessary. The other values are optional:
+The app writes `server_url` and `server_name`. When it writes them, it keeps the other values. The other values are optional:
 
-| Value | Function |
-|---|---|
-| `log_file` | Write the log to this file. Use it on the Switch without nxlink, or in Ryujinx. |
-| `hwdec` | The mpv `hwdec` value. The default is `nvtegra-copy` on the Switch and `auto-safe` on macOS. |
-| `deinterlace` | The mpv `deinterlace` value. The default is `no` on the Switch and `auto` on macOS. |
-| `audio_channels` | The mpv `audio-channels` value. The default is `stereo` on the Switch and `auto-safe` on macOS. The Switch default keeps the center channel of 5.1 audio. |
-| `mpv_log_level` | The level of the mpv messages in the log, for example `v`. The default is `info`. |
-| `play_url` | Open the player with this stream at start. Use it for tests. |
-
-On macOS, the `-s <url>` argument and the `CHANSWITCH_SERVER` environment variable replace the value in the file.
+On macOS, the `-s <url>` argument and the `CHANSWITCH_SERVER` environment variable replace the saved server for one run. They do not change the file.
 
 Other arguments:
 
@@ -117,7 +117,7 @@ In the guide:
 | L, R | Go up or down one page. |
 | Y | Get the guide again. |
 | − | Open the recordings. |
-| + | Exit. |
+| + | Open the Options menu: change the server, or exit. |
 
 In the recordings:
 
@@ -169,4 +169,10 @@ The build also makes `channels_probe`. It reads a live server and prints the tim
 
 ```sh
 ./build-tests/channels_probe http://<server>:8089
+```
+
+To list the servers that the Bonjour search finds:
+
+```sh
+./build-tests/channels_probe --discover
 ```

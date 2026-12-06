@@ -5,12 +5,14 @@
 #include <cstring>
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include <sys/stat.h>
 
 namespace chanswitch {
 namespace {
 
 std::shared_ptr<channels::Client> g_client;
 AppConfig g_config;
+brls::VoidEvent g_server_changed;
 
 std::string config_file_path()
 {
@@ -32,6 +34,7 @@ void read_config_file(AppConfig& result)
     try {
         auto json = nlohmann::json::parse(file);
         result.server_url = json.value("server_url", "");
+        result.server_name = json.value("server_name", "");
         result.log_file = json.value("log_file", "");
         result.play_url = json.value("play_url", "");
         result.mpv_log_level = json.value("mpv_log_level", "");
@@ -41,6 +44,54 @@ void read_config_file(AppConfig& result)
     } catch (const std::exception& error) {
         brls::Logger::error("Cannot read {}: {}", result.config_path, error.what());
     }
+}
+
+// Makes each folder of the path of a file. A folder that exists is not an error.
+void make_folders(const std::string& file)
+{
+    size_t position = file.find('/', file.find(":/") == std::string::npos ? 1 : file.find(":/") + 2);
+    while (position != std::string::npos) {
+        mkdir(file.substr(0, position).c_str(), 0755);
+        position = file.find('/', position + 1);
+    }
+}
+
+// Writes the server to the configuration file. It keeps the other values of the file.
+bool save_server(const std::string& path, const std::string& url, const std::string& name)
+{
+    nlohmann::json json = nlohmann::json::object();
+    if (std::ifstream file(path); file) {
+        try {
+            json = nlohmann::json::parse(file);
+        } catch (const std::exception& error) {
+            brls::Logger::warning("{} is not valid JSON. The app writes a new file: {}", path, error.what());
+        }
+    }
+    if (!json.is_object()) {
+        json = nlohmann::json::object();
+    }
+    json["server_url"] = url;
+    if (name.empty()) {
+        json.erase("server_name");
+    } else {
+        json["server_name"] = name;
+    }
+
+    make_folders(path);
+    // Write a new file, then replace the old file, so a failure does not leave half a file.
+    std::string temporary = path + ".new";
+    {
+        std::ofstream file(temporary, std::ios::trunc);
+        if (!file) {
+            return false;
+        }
+        file << json.dump(2) << "\n";
+        if (!file) {
+            return false;
+        }
+    }
+    std::remove(path.c_str());
+    return std::rename(temporary.c_str(), path.c_str()) == 0;
 }
 
 }  // namespace
@@ -54,12 +105,14 @@ AppConfig load_config(int argc, char* argv[])
 #ifndef __SWITCH__
     if (const char* env = std::getenv("CHANSWITCH_SERVER"); env && *env) {
         result.server_url = env;
+        result.server_name.clear();
     }
 #endif
 
     for (int i = 1; i + 1 < argc; i++) {
         if (std::strcmp(argv[i], "-s") == 0) {
             result.server_url = argv[i + 1];
+            result.server_name.clear();
         } else if (std::strcmp(argv[i], "-p") == 0) {
             result.play_url = argv[i + 1];
         }
@@ -70,6 +123,22 @@ AppConfig load_config(int argc, char* argv[])
 
 std::shared_ptr<channels::Client> client() { return g_client; }
 void set_client(std::shared_ptr<channels::Client> client) { g_client = std::move(client); }
+
+bool use_server(const std::string& url, const std::string& name)
+{
+    brls::Logger::info("Use the server {}", url);
+    g_client = std::make_shared<channels::Client>(url);
+    g_config.server_url = url;
+    g_config.server_name = name;
+    bool saved = save_server(g_config.config_path, url, name);
+    if (!saved) {
+        brls::Logger::error("Cannot write {}", g_config.config_path);
+    }
+    g_server_changed.fire();
+    return saved;
+}
+
+brls::VoidEvent* server_changed() { return &g_server_changed; }
 
 const AppConfig& config() { return g_config; }
 void set_config(AppConfig config) { g_config = std::move(config); }

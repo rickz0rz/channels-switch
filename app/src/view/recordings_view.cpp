@@ -107,7 +107,7 @@ void RecordingsView::load()
 {
     auto client = chanswitch::client();
     if (!client) {
-        showMessage("main/guide/no_server"_i18n + "\n" + chanswitch::config().config_path);
+        showMessage("main/guide/no_server"_i18n);
         return;
     }
     if (list->getShows().empty()) {

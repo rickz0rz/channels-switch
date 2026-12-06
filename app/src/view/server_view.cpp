@@ -1,0 +1,210 @@
+#include "view/server_view.hpp"
+
+#include "app_config.hpp"
+#include "ui/style.hpp"
+
+using namespace brls::literals;
+
+namespace chanswitch {
+namespace {
+
+// The time that the search waits for responses.
+constexpr int kSearchMilliseconds = 3000;
+
+brls::Label* makeLabel(const std::string& text, float size, NVGcolor color)
+{
+    auto* label = new brls::Label();
+    label->setText(text);
+    label->setFontSize(size);
+    label->setTextColor(color);
+    return label;
+}
+
+}  // namespace
+
+ServerView::ServerView(bool firstRun) : firstRun(firstRun)
+{
+    this->setAxis(brls::Axis::COLUMN);
+    this->setPadding(40, 80, 30, 80);
+    this->setGrow(1);
+
+    this->addView(makeLabel("main/server/title"_i18n, 32, style::text()));
+    auto* intro = makeLabel("main/server/intro"_i18n, 20, style::secondaryText());
+    intro->setMarginTop(10);
+    this->addView(intro);
+    status = makeLabel("", 20, style::text());
+    status->setMarginTop(24);
+    status->setMarginBottom(12);
+    this->addView(status);
+
+    auto* scroll = new brls::ScrollingFrame();
+    scroll->setGrow(1);
+    auto* content = new brls::Box(brls::Axis::COLUMN);
+    list = new brls::Box(brls::Axis::COLUMN);
+    content->addView(list);
+    // These items stay. Only the list of servers above them changes.
+    enterCell = addCell("main/server/enter"_i18n, "", [this]() { enterAddress(); });
+    content->addView(enterCell);
+    content->addView(addCell("main/server/search"_i18n, "", [this]() { search(); }));
+    scroll->setContentView(content);
+    this->addView(scroll);
+
+    this->registerAction("main/server/search"_i18n, brls::BUTTON_Y, [this](brls::View*) {
+        search();
+        return true;
+    });
+    if (firstRun) {
+        // There is no screen to go back to, so + closes the app. ServerActivity disables B.
+        this->registerAction("main/server/exit"_i18n, brls::BUTTON_START, [](brls::View*) {
+            brls::Application::quit();
+            return true;
+        });
+    }
+
+    search();
+}
+
+brls::DetailCell* ServerView::addCell(const std::string& title, const std::string& detail, std::function<void()> action)
+{
+    auto* cell = new brls::DetailCell();
+    cell->setText(title);
+    cell->setDetailText(detail);
+    cell->registerClickAction([this, action](brls::View*) {
+        if (!busy) {
+            action();
+        }
+        return true;
+    });
+    return cell;
+}
+
+void ServerView::setStatus(const std::string& text) { status->setText(text); }
+
+void ServerView::search()
+{
+    if (busy) {
+        return;
+    }
+    busy = true;
+    setStatus("main/server/searching"_i18n);
+
+    ASYNC_RETAIN
+    brls::async([ASYNC_TOKEN]() {
+        std::vector<channels::DiscoveredServer> servers;
+        std::string error;
+        try {
+            servers = channels::discover_servers(kSearchMilliseconds);
+        } catch (const std::exception& e) {
+            error = e.what();
+        }
+        brls::sync([ASYNC_TOKEN, servers = std::move(servers), error]() {
+            ASYNC_RELEASE
+            this->busy = false;
+            if (!error.empty()) {
+                brls::Logger::error("Cannot search for servers: {}", error);
+            }
+            brls::Logger::info("Search: {} servers", servers.size());
+            for (const auto& server : servers) {
+                brls::Logger::info("Server \"{}\" at {} ({})", server.name, server.url(), server.version);
+            }
+            this->showServers(servers);
+        });
+    });
+}
+
+void ServerView::showServers(const std::vector<channels::DiscoveredServer>& servers)
+{
+    // The focus can be on a server cell only when the search started from Y. Move it first.
+    brls::View* focus = brls::Application::getCurrentFocus();
+    bool focusInList = false;
+    for (brls::View* view = focus; view; view = view->getParent()) {
+        if (view == list) {
+            focusInList = true;
+        }
+    }
+    if (focusInList) {
+        brls::Application::giveFocus(enterCell);
+    }
+    list->clearViews();
+
+    const std::string& current = chanswitch::config().server_url;
+    for (const auto& server : servers) {
+        std::string url = server.url();
+        std::string detail = server.address + ":" + std::to_string(server.port);
+        if (url == current) {
+            detail = "main/server/current"_i18n + "   " + detail;
+        }
+        list->addView(addCell(server.name, detail, [this, url, name = server.name]() { connect(url, name); }));
+    }
+
+    if (servers.empty()) {
+        setStatus("main/server/none"_i18n);
+    } else {
+        setStatus("main/server/found"_i18n);
+    }
+    // At the first start, put the focus on the first server.
+    if (!servers.empty() && (firstRun || focusInList)) {
+        brls::Application::giveFocus(list->getChildren().front());
+    }
+}
+
+void ServerView::enterAddress()
+{
+    std::string initial = chanswitch::config().server_url;
+    brls::Application::getImeManager()->openForText(
+        [this](std::string text) {
+            std::string url = channels::normalize_server_url(text);
+            if (url.empty()) {
+                return;
+            }
+            connect(url, "");
+        },
+        "main/server/enter"_i18n, "main/server/enter_hint"_i18n, 128, initial);
+}
+
+void ServerView::connect(const std::string& url, const std::string& name)
+{
+    if (busy) {
+        return;
+    }
+    busy = true;
+    setStatus(brls::getStr("main/server/connecting", url));
+
+    ASYNC_RETAIN
+    brls::async([ASYNC_TOKEN, url, name]() {
+        std::string error;
+        try {
+            channels::Client client(url);
+            auto status = client.server_status();
+            brls::Logger::info("Server {} answers: {} {}", url, status.name, status.version);
+        } catch (const std::exception& e) {
+            error = e.what();
+        }
+        brls::sync([ASYNC_TOKEN, url, name, error]() {
+            ASYNC_RELEASE
+            this->busy = false;
+            if (!error.empty()) {
+                brls::Logger::error("Server {} does not answer: {}", url, error);
+                this->setStatus(brls::getStr("main/server/error", url) + "\n" + error);
+                return;
+            }
+            if (!chanswitch::use_server(url, name)) {
+                brls::Application::notify(brls::getStr("main/server/save_error", chanswitch::config().config_path));
+            }
+            brls::Application::popActivity(brls::TransitionAnimation::NONE);
+        });
+    });
+}
+
+brls::View* ServerActivity::createContentView()
+{
+    auto* frame = new brls::AppletFrame(new ServerView(firstRun));
+    frame->setHeaderVisibility(brls::Visibility::GONE);
+    if (firstRun) {
+        // Replace the Back action of the frame: without a server, there is no screen to go back to.
+        frame->registerAction("", brls::BUTTON_B, [](brls::View*) { return true; }, true);
+    }
+    return frame;
+}
+
+}  // namespace chanswitch

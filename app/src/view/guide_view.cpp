@@ -8,6 +8,7 @@
 #include "app_config.hpp"
 #include "ui/style.hpp"
 #include "view/recordings_view.hpp"
+#include "view/server_view.hpp"
 
 using namespace brls::literals;
 
@@ -83,8 +84,39 @@ GuideView::GuideView()
         brls::Application::pushActivity(new RecordingsActivity(), brls::TransitionAnimation::NONE);
         return true;
     });
+    this->registerAction("main/guide/options"_i18n, brls::BUTTON_START, [this](brls::View*) {
+        showOptions();
+        return true;
+    });
+
+    // A new server has other channels: load the guide again.
+    serverChanged = chanswitch::server_changed()->subscribe([this]() {
+        grid->setRows({}, 0, 0);
+        this->load();
+    });
 
     load();
+}
+
+GuideView::~GuideView() { chanswitch::server_changed()->unsubscribe(serverChanged); }
+
+void GuideView::showOptions()
+{
+    const auto& config = chanswitch::config();
+    std::string server = "main/guide/change_server"_i18n;
+    if (!config.server_url.empty()) {
+        server += ": " + (config.server_name.empty() ? config.server_url : config.server_name);
+    }
+    std::vector<std::string> items = {server, "main/guide/exit"_i18n};
+    auto* dropdown = new brls::Dropdown("main/guide/options"_i18n, items, [](int selected) {
+        if (selected == 0) {
+            // Open the server screen after this menu closes.
+            brls::sync([]() { brls::Application::pushActivity(new ServerActivity(false)); });
+        } else if (selected == 1) {
+            brls::Application::quit();
+        }
+    });
+    brls::Application::pushActivity(new brls::Activity(dropdown));
 }
 
 void GuideView::showMessage(const std::string& text)
@@ -97,7 +129,7 @@ void GuideView::load()
 {
     auto client = chanswitch::client();
     if (!client) {
-        showMessage("main/guide/no_server"_i18n + "\n" + chanswitch::config().config_path);
+        showMessage("main/guide/no_server"_i18n);
         return;
     }
     if (grid->getRows().empty()) {

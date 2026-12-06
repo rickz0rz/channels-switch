@@ -1,7 +1,8 @@
 // chanswitch: a Channels DVR client.
 //
 // Arguments:
-//   -s <url>  The server URL, for example http://192.0.2.10:8089.
+//   -s <url>  The server URL, for example http://192.0.2.10:8089. Without it, the app uses the
+//             saved server, or shows the server screen.
 //   -d        Debug log level.
 //   -o <file> Write the log to a file.
 //   -v        Show the Borealis debug view.
@@ -23,6 +24,7 @@
 #include "view/guide_grid.hpp"
 #include "view/guide_view.hpp"
 #include "view/recordings_list.hpp"
+#include "view/server_view.hpp"
 
 using namespace brls::literals;
 
@@ -138,7 +140,8 @@ int main(int argc, char* argv[])
     }
 #endif
     brls::Application::getPlatform()->setThemeVariant(brls::ThemeVariant::DARK);
-    brls::Application::setGlobalQuit(true);
+    // + opens the Options menu of the guide, which has "Exit". A global + would close the app at once.
+    brls::Application::setGlobalQuit(false);
 
     brls::Theme::getLightTheme().addColor("chanswitch/secondary_text", nvgRGB(110, 110, 110));
     chanswitch::style::applyTheme();
@@ -149,6 +152,10 @@ int main(int argc, char* argv[])
     brls::Application::registerXMLView("RecordingsList", chanswitch::RecordingsList::create);
 
     brls::Application::pushActivity(new MainActivity());
+    if (!chanswitch::client()) {
+        // No server is chosen: show the server screen first.
+        brls::Application::pushActivity(new chanswitch::ServerActivity(true), brls::TransitionAnimation::NONE);
+    }
     if (const auto& url = chanswitch::config().play_url; !url.empty()) {
         chanswitch::PlayQueue queue;
         queue.items.push_back({url, "", url, false, 0});

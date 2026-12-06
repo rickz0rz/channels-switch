@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include <borealis/core/event.hpp>
+#include <borealis/core/view.hpp>
 #include <memory>
 #include <string>
 
@@ -10,8 +12,10 @@
 namespace chanswitch {
 
 struct AppConfig {
-    // The server root, for example "http://192.0.2.10:8089". Empty when no configuration was found.
+    // The server root, for example "http://192.0.2.10:8089". Empty when no server is chosen.
     std::string server_url;
+    // The name of the server, for example "Living Room". Empty for an address that was typed.
+    std::string server_name;
     // The configuration file that the app read, or the file that it looked for.
     std::string config_path;
     // An optional file for the log, from the "log_file" value of the configuration file.
@@ -41,6 +45,14 @@ AppConfig load_config(int argc, char* argv[]);
 // The client for the configured server, or null when no server is configured.
 std::shared_ptr<channels::Client> client();
 void set_client(std::shared_ptr<channels::Client> client);
+
+// Uses a new server: makes its client, writes it to the configuration file and sends
+// server_changed(). Returns false when the app cannot write the file. The app then still uses the
+// server until it stops.
+bool use_server(const std::string& url, const std::string& name);
+
+// Sent after use_server() changes the server.
+brls::VoidEvent* server_changed();
 
 const AppConfig& config();
 void set_config(AppConfig config);

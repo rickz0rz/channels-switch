@@ -38,13 +38,16 @@
     "loading": "Loading the guide...",
     "empty": "The server has no channels.",
     "error": "Cannot get the guide from the server.",
-    "no_server": "No server is set. Add \"server_url\" to this file:",
+    "no_server": "No server is chosen. Press + and select \"Change server\".",
     "refresh": "Refresh",
     "details": "Select",
     "watch": "Watch",
     "page_up": "Page up",
     "page_down": "Page down",
-    "no_data": "No guide data"
+    "no_data": "No guide data",
+    "options": "Options",
+    "change_server": "Change server",
+    "exit": "Exit"
   },
   "program": {
     "watch_now": "Watch now",
@@ -66,5 +69,20 @@
     "episodes": "episodes",
     "unwatched": "unwatched",
     "recorded": "Recorded"
+  },
+  "server": {
+    "title": "Channels DVR server",
+    "intro": "Select the server that this app uses. You can change it later in the Options menu of the guide (+).",
+    "searching": "Searching the network...",
+    "found": "Servers on your network:",
+    "none": "No server was found. Make sure that the server and this device are on the same network, or enter the address.",
+    "enter": "Enter an address",
+    "enter_hint": "For example 192.168.1.20 or dvr.local:8089",
+    "search": "Search again",
+    "current": "Current",
+    "connecting": "Connecting to {}...",
+    "error": "The server at {} does not answer.",
+    "save_error": "Cannot save the server to {}",
+    "exit": "Exit"
   }
 }

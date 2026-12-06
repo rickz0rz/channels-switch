@@ -34,6 +34,10 @@ set(PROJECT_ICON ${BOREALIS_DIR}/resources/img/demo_icon.jpg)
 # Borealis and the Channels DVR client.
 add_subdirectory(${BOREALIS_LIBRARY} borealis)
 add_subdirectory(channels)
+if (PLATFORM_SWITCH)
+    # The server search uses libnx on the Switch. Borealis sets __SWITCH__ only for its own targets.
+    target_compile_definitions(channels PRIVATE __SWITCH__)
+endif ()
 
 # Yoga builds with -fno-rtti. Its objects then define their own copies of the typeinfo of
 # std::exception, and the linker can select those copies. On macOS, libc++abi compares typeinfo

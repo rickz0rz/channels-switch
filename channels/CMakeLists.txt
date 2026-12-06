@@ -16,6 +16,7 @@ find_package(CURL REQUIRED)
 add_library(channels STATIC
     src/client.cpp
     src/curl_transport.cpp
+    src/discovery.cpp
     src/parse.cpp
 )
 target_compile_features(channels PUBLIC cxx_std_17)
@@ -31,7 +32,7 @@ if (CHANNELS_BUILD_TESTS)
     set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
     FetchContent_MakeAvailable(doctest)
 
-    add_executable(channels_tests tests/client_tests.cpp tests/parse_tests.cpp)
+    add_executable(channels_tests tests/client_tests.cpp tests/discovery_tests.cpp tests/parse_tests.cpp)
     target_link_libraries(channels_tests PRIVATE channels doctest::doctest_with_main)
     target_include_directories(channels_tests PRIVATE ${CHANNELS_JSON_INCLUDE})
     target_compile_definitions(channels_tests PRIVATE

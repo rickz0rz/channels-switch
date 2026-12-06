@@ -1,11 +1,15 @@
 // Reads a live server with the client and prints a summary.
 // Usage: channels_probe http://<server>:8089
+//        channels_probe --discover   (finds the servers on the local network)
 
 #include <chrono>
 #include <cstdio>
 #include <ctime>
 
+#include <cstring>
+
 #include "channels/client.hpp"
+#include "channels/discovery.hpp"
 
 template <typename F>
 auto timed(const char* name, F call)
@@ -20,8 +24,17 @@ auto timed(const char* name, F call)
 int main(int argc, char** argv)
 {
     if (argc < 2) {
-        std::fprintf(stderr, "Usage: channels_probe http://<server>:8089\n");
+        std::fprintf(stderr, "Usage: channels_probe http://<server>:8089 | --discover\n");
         return 2;
+    }
+
+    if (std::strcmp(argv[1], "--discover") == 0) {
+        auto servers = timed("discover", [] { return channels::discover_servers(); });
+        for (const auto& server : servers) {
+            std::printf("  %s  %s  %s  %s\n", server.name.c_str(), server.url().c_str(), server.host.c_str(),
+                        server.version.c_str());
+        }
+        return servers.empty() ? 1 : 0;
     }
 
     try {

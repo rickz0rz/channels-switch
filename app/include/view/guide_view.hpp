@@ -12,9 +12,13 @@ namespace chanswitch {
 class GuideView : public brls::Box {
 public:
     GuideView();
+    ~GuideView() override;
     static brls::View* create() { return new GuideView(); }
 
 private:
+    // The Options menu (+): change the server, or exit.
+    void showOptions();
+
     // Gets the guide on a background thread, then shows it.
     void load();
     void loadMore(int64_t from);
@@ -24,6 +28,7 @@ private:
     void showDetails(size_t row, const channels::Airing& airing);
 
     bool loadingMore = false;
+    brls::VoidEvent::Subscription serverChanged;
 
     BRLS_BIND(RemoteImage, image, "guide/image");
     BRLS_BIND(brls::Label, title, "guide/title");
