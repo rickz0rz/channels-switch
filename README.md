@@ -19,6 +19,14 @@ The app shows the guide of a Channels DVR server. Select a channel to watch it. 
 | `library/borealis/` | Borealis, as a git submodule. |
 | `docs/channels-dvr-api.md` | The endpoints of the Channels DVR API. |
 
+## Install on the Switch
+
+1. Download `channels-switch.zip` from the latest release on the [releases page](https://github.com/rickz0rz/channels-switch/releases).
+2. Extract the zip at the root of the SD card. The NRO goes to `/switch/channels-switch/channels-switch.nro`.
+3. Start the app from the homebrew menu.
+
+Start the homebrew menu from a game (hold R while the game starts), not from the album. In applet mode, the app has less memory and fewer network connections.
+
 ## Get the source
 
 ```sh
@@ -168,6 +176,21 @@ The progress bar of a recording shows the commercial breaks in yellow. The playe
 The player saves the watch position of a recording to the server each 10 seconds, and when it closes. When less than 2 minutes remain, it marks the recording as watched. Thus the other Channels apps continue at the same position. "Mark as not watched" also sets the position to the start.
 
 Before a delete, the app asks for confirmation. Cancel has the focus. A deleted recording goes to the trash of the server. The web UI of the server can restore it.
+
+## Builds and releases
+
+GitHub Actions builds the app with `.github/workflows/build.yml`:
+
+- Each push and pull request runs the tests of the client library and builds the Switch NRO. The NRO and the zip are artifacts of the run.
+- A tag `v<version>` also makes a GitHub release with `channels-switch.nro` and `channels-switch.zip`.
+
+To make a release:
+
+1. Set `VERSION_MAJOR`, `VERSION_MINOR` and `VERSION_ALTER` in `CMakeLists.txt`.
+2. Commit the change and push it.
+3. Push a tag with the same version, for example `git tag v0.1.0 && git push origin v0.1.0`.
+
+The release job stops when the tag and `CMakeLists.txt` have different versions.
 
 ## Test with button input on macOS
 
