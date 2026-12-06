@@ -79,7 +79,7 @@ cmake --build build_switch -j
 
 The result is `build_switch/channels-switch.nro`. Copy it to `sdmc:/switch/channels-switch/` on the SD card.
 
-The icon of the Switch menu is a 256x256 JPEG. The build makes it with `scripts/make-icon.sh`: the script downloads the Channels DVR logo and puts it on a blue to purple gradient. The script needs `curl` and ImageMagick. If a step fails, the build uses the Borealis demo icon. To use a different icon, put a 256x256 JPEG at `resources/icon.jpg`.
+The icon of the Switch menu is a 256x256 JPEG. The build makes it with `scripts/make-icon.sh`: the script downloads the Channels DVR logo and puts it on a blue to purple gradient. The script needs `curl` and ImageMagick. On Linux, it also needs `rsvg-convert` (package `librsvg2-bin`). If a step fails, the build uses the Borealis demo icon. To use a different icon, put a 256x256 JPEG at `resources/icon.jpg`.
 
 ## Select the server
 

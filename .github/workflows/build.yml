@@ -49,8 +49,8 @@ jobs:
         run: |
           # switch-libmpv needs switch-libjpeg-turbo, but does not install it.
           dkp-pacman -Syu --noconfirm --needed switch-curl switch-glfw switch-libmpv switch-libjpeg-turbo
-          # The icon script needs ImageMagick and curl.
-          apt-get update && apt-get install -y --no-install-recommends imagemagick curl
+          # The icon script needs ImageMagick, curl, and rsvg-convert for the SVG logo.
+          apt-get update && apt-get install -y --no-install-recommends imagemagick librsvg2-bin curl
 
       - name: Build
         run: |

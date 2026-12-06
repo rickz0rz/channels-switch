@@ -4,8 +4,9 @@
 # Usage: make-icon.sh <output.jpg> <fallback.jpg>
 #
 # The script downloads the logo from getchannels.com, so the repository does not keep a copy of it.
-# It needs curl and ImageMagick. When a step fails, the script copies <fallback.jpg> to <output.jpg>
-# and shows a warning, so the build continues.
+# It needs curl and ImageMagick. On Linux, it also needs rsvg-convert (package librsvg2-bin).
+# When a step fails, the script copies <fallback.jpg> to <output.jpg> and shows a warning, so the
+# build continues.
 
 set -u
 
@@ -34,8 +35,14 @@ trap 'rm -rf "$work"' EXIT
 curl -fsSL --max-time 30 -o "$work/logo.svg" "$logo_url" || fail "cannot download $logo_url"
 
 # The logo is 61% of the icon width, centered horizontally and a little above the center.
-"${im[@]}" -background none -density 600 "$work/logo.svg" -resize 156x "$work/logo.png" ||
-    fail "cannot render the logo"
+# rsvg-convert renders the SVG when it is installed. ImageMagick on Linux often cannot read SVG
+# without it.
+if command -v rsvg-convert >/dev/null 2>&1; then
+    rsvg-convert -w 156 -a -o "$work/logo.png" "$work/logo.svg" || fail "cannot render the logo"
+else
+    "${im[@]}" -background none -density 600 "$work/logo.svg" -resize 156x "$work/logo.png" ||
+        fail "cannot render the logo"
+fi
 
 # The gradient comes from eight colors at the corners and at the middle of each edge.
 "${im[@]}" -size 256x256 xc: -sparse-color Shepards \
