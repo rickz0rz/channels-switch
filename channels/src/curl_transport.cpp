@@ -13,6 +13,14 @@ size_t write_body(char* data, size_t size, size_t count, void* user)
     return size * count;
 }
 
+// Stops the transfer when the cancel flag is true. curl calls this function often, also while it
+// connects.
+int check_cancel(void* user, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
+{
+    const auto* cancel = static_cast<const std::atomic<bool>*>(user);
+    return cancel->load() ? 1 : 0;
+}
+
 struct CurlHandle {
     CURL* handle = curl_easy_init();
     ~CurlHandle() { curl_easy_cleanup(handle); }
@@ -60,6 +68,11 @@ HttpResponse CurlTransport::send(const std::string& method, const std::string& u
     // Signals do not work with threads, and the Switch has no signals.
     curl_easy_setopt(curl.handle, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(curl.handle, CURLOPT_FOLLOWLOCATION, 1L);
+    if (cancel) {
+        curl_easy_setopt(curl.handle, CURLOPT_NOPROGRESS, 0L);
+        curl_easy_setopt(curl.handle, CURLOPT_XFERINFOFUNCTION, check_cancel);
+        curl_easy_setopt(curl.handle, CURLOPT_XFERINFODATA, cancel);
+    }
 
     CURLcode code = curl_easy_perform(curl.handle);
     curl_slist_free_all(headers);

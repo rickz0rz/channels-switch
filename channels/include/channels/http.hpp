@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -43,6 +44,8 @@ public:
 
     long connect_timeout_seconds = 10;
     long timeout_seconds = 60;
+    // When this flag becomes true, a request that runs stops soon with TransportError.
+    const std::atomic<bool>* cancel = nullptr;
 };
 
 }  // namespace channels

@@ -23,7 +23,7 @@ constexpr size_t kMaxQueue = 48;
 
 ImageCache& ImageCache::instance()
 {
-    // The workers stay until the process ends, so the cache is never deleted.
+    // The cache is never deleted. Its workers stop when the app exits.
     static ImageCache* cache = new ImageCache();
     return *cache;
 }
@@ -32,15 +32,30 @@ ImageCache::ImageCache()
 {
     // pthreads, as Borealis and Switchfin use on the Switch. The main thread did not come back from
     // std::thread on the Switch.
-    int workers = brls::Application::getPlatform()->isApplicationMode() ? kWorkersApplication : kWorkersApplet;
-    for (int i = 0; i < workers; i++) {
+    int count = brls::Application::getPlatform()->isApplicationMode() ? kWorkersApplication : kWorkersApplet;
+    for (int i = 0; i < count; i++) {
         pthread_t thread;
         if (pthread_create(&thread, nullptr, &ImageCache::workerEntry, this) == 0) {
-            pthread_detach(thread);
+            workers.push_back(thread);
         } else {
             brls::Logger::error("Cannot start an image worker");
         }
     }
+    brls::Application::getExitEvent()->subscribe([this]() { shutdown(); });
+}
+
+void ImageCache::shutdown()
+{
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        stopping = true;
+    }
+    wake.notify_all();
+    for (pthread_t thread : workers) {
+        pthread_join(thread, nullptr);
+    }
+    workers.clear();
+    brls::Logger::info("Image workers stopped");
 }
 
 std::string ImageCache::sized(const std::string& url, int width, int height)
@@ -114,11 +129,15 @@ void ImageCache::worker()
     // An image is small. A slow download must not hold a network session for long.
     transport.connect_timeout_seconds = 5;
     transport.timeout_seconds = 15;
+    transport.cancel = &stopping;
     while (true) {
         std::string url;
         {
             std::unique_lock<std::mutex> lock(mutex);
-            wake.wait(lock, [this]() { return !queue.empty() && !paused; });
+            wake.wait(lock, [this]() { return stopping || (!queue.empty() && !paused); });
+            if (stopping) {
+                return;
+            }
             // The newest request first: it is most probably on the screen.
             url = queue.back();
             queue.pop_back();
@@ -131,7 +150,13 @@ void ImageCache::worker()
                 *body = std::move(response.body);
             }
         } catch (const std::exception& error) {
+            if (stopping) {
+                return;
+            }
             brls::Logger::warning("Image {}: {}", url, error.what());
+        }
+        if (stopping) {
+            return;
         }
 
         brls::sync([this, url, body]() {

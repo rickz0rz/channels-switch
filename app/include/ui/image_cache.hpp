@@ -5,6 +5,9 @@
 
 #pragma once
 
+#include <pthread.h>
+
+#include <atomic>
 #include <borealis.hpp>
 #include <condition_variable>
 #include <deque>
@@ -12,6 +15,7 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace channels_switch {
 
@@ -36,6 +40,12 @@ private:
     static void* workerEntry(void* self);
     void worker();
     void evict();
+    // Stops the workers and waits for them. On the Switch, the app runs in the process of the
+    // homebrew loader. A thread that is still alive after the app exits damages the next app.
+    void shutdown();
+
+    std::vector<pthread_t> workers;
+    std::atomic<bool> stopping{false};
 
     enum class State { Loading, Ready, Failed };
     struct Entry {
