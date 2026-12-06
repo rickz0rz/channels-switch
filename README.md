@@ -2,6 +2,8 @@
 
 A Channels DVR client for the Nintendo Switch. The UI uses [Borealis](https://github.com/xfangfang/borealis), the same UI library as Switchfin. The app also builds for macOS, so you can test it without a Switch.
 
+This is an unofficial client. It is not affiliated with Fancy Bits, LLC, the developer of Channels and Channels DVR. Channels and the Channels logo belong to Fancy Bits, LLC.
+
 ## Status
 
 The app shows the guide of a Channels DVR server. Select a channel to watch it. Select a program to see its details. Press − to watch recordings. The player uses [mpv](https://mpv.io/).
