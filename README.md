@@ -92,11 +92,14 @@ The app saves the server in a JSON file:
 {
   "server_url": "http://192.0.2.10:8089",
   "server_name": "Living Room",
+  "theme": "purple",
   "log_file": "sdmc:/config/channels-switch/channels-switch.log"
 }
 ```
 
-The app writes `server_url` and `server_name`. When it writes them, it keeps the other values. The other values are optional:
+The app writes `server_url`, `server_name` and `theme`. When it writes them, it keeps the other values. The other values are optional.
+
+The theme is `purple` (the default), `dark`, `light` or `system`. With `system`, the app uses the dark or the light theme of the Switch or of macOS, as the setting is when the app starts. To change the theme in the app, press + in the guide and select "Theme". The player always has dark panels, because they show on the video.
 
 On macOS, the `-s <url>` argument and the `CHANNELS_SWITCH_SERVER` environment variable replace the saved server for one run. They do not change the file.
 
@@ -121,7 +124,7 @@ In the guide:
 | L, R | Go up or down one page. |
 | Y | Get the guide again. |
 | − | Open the recordings. |
-| + | Open the Options menu: change the server, show the About screen, or exit. |
+| + | Open the Options menu: change the server, select the theme, show the About screen, or exit. |
 
 A red dot in the guide shows a program that the server records. A red ring shows an airing that a pass skips.
 

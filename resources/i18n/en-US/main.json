@@ -134,5 +134,12 @@
     "server": "Server",
     "no_server": "No server is chosen.",
     "libraries": "This app uses Borealis, mpv, FFmpeg, libcurl and nlohmann/json."
+  },
+  "theme": {
+    "title": "Theme",
+    "purple": "Purple",
+    "dark": "Dark",
+    "light": "Light",
+    "system": "Same as the system"
   }
 }

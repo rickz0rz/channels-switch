@@ -230,7 +230,7 @@ void RecordingsView::updateHeader()
         std::string when = style::clockTime(airing.time) + " - " + style::clockTime(airing.ends_at()) + "   " + airing.channel;
         subtitle->setText(line.empty() ? when : line + "      " + when);
         style::addChip(chips, job->skipped ? "main/program/chip_skipped"_i18n : "main/program/chip_record"_i18n,
-                       style::recording(), style::text());
+                       style::recording(), style::textOnAccent());
         if (!airing.content_rating.empty()) {
             style::addChip(chips, airing.content_rating, style::chipRating(), style::textOnFocused());
         }

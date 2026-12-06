@@ -10,25 +10,63 @@
 
 namespace channels_switch::style {
 
-inline NVGcolor background() { return nvgRGB(24, 17, 36); }
-inline NVGcolor channelCell() { return nvgRGB(118, 94, 166); }
-inline NVGcolor channelCellFocused() { return nvgRGB(222, 208, 250); }
-inline NVGcolor programNow() { return nvgRGB(68, 39, 116); }
-inline NVGcolor programLater() { return nvgRGB(44, 30, 72); }
-inline NVGcolor programFocused() { return nvgRGB(222, 208, 250); }
-inline NVGcolor progress() { return nvgRGB(160, 100, 255); }
-// The mark of an airing that the server records.
-inline NVGcolor recording() { return nvgRGB(232, 64, 76); }
-inline NVGcolor text() { return nvgRGB(255, 255, 255); }
-inline NVGcolor textOnFocused() { return nvgRGB(32, 20, 50); }
-inline NVGcolor secondaryText() { return nvgRGB(185, 170, 212); }
-inline NVGcolor chip() { return nvgRGB(76, 48, 128); }
-inline NVGcolor chipNew() { return nvgRGB(128, 128, 30); }
-inline NVGcolor chipRating() { return nvgRGB(255, 255, 255); }
-inline NVGcolor panel() { return nvgRGBA(12, 8, 20, 215); }
+// The colors of one theme.
+struct Palette {
+    NVGcolor background;
+    NVGcolor channelCell;
+    NVGcolor channelCellFocused;
+    NVGcolor programNow;
+    NVGcolor programLater;
+    NVGcolor programFocused;
+    NVGcolor accent;          // Progress bars, badges and the focus highlight.
+    NVGcolor recording;       // The mark of an airing that the server records.
+    NVGcolor text;
+    NVGcolor textOnFocused;   // Text on a focused cell.
+    NVGcolor secondaryText;
+    NVGcolor secondaryTextOnFocused;
+    NVGcolor textOnAccent;    // Text on the accent and recording colors.
+    NVGcolor chip;
+    NVGcolor chipNew;
+    NVGcolor chipRating;
+    NVGcolor separator;
+    NVGcolor primaryButton;
+    NVGcolor primaryButtonText;
+    bool light;               // Borealis uses its light theme for dialogs and menus.
+};
 
-// Changes the Borealis dark theme to the colors of the app.
-void applyTheme();
+enum class ThemeChoice { Purple, Dark, Light, System };
+
+// The palette in use.
+const Palette& palette();
+
+inline NVGcolor background() { return palette().background; }
+inline NVGcolor channelCell() { return palette().channelCell; }
+inline NVGcolor channelCellFocused() { return palette().channelCellFocused; }
+inline NVGcolor programNow() { return palette().programNow; }
+inline NVGcolor programLater() { return palette().programLater; }
+inline NVGcolor programFocused() { return palette().programFocused; }
+inline NVGcolor progress() { return palette().accent; }
+inline NVGcolor recording() { return palette().recording; }
+inline NVGcolor text() { return palette().text; }
+inline NVGcolor textOnFocused() { return palette().textOnFocused; }
+inline NVGcolor secondaryText() { return palette().secondaryText; }
+inline NVGcolor secondaryTextOnFocused() { return palette().secondaryTextOnFocused; }
+inline NVGcolor textOnAccent() { return palette().textOnAccent; }
+inline NVGcolor chip() { return palette().chip; }
+inline NVGcolor chipNew() { return palette().chipNew; }
+inline NVGcolor chipRating() { return palette().chipRating; }
+// The player draws on the video, so its colors do not change with the theme.
+inline NVGcolor osdText() { return nvgRGB(255, 255, 255); }
+
+// "purple", "dark", "light" or "system". An unknown name gives Purple.
+ThemeChoice themeFromName(const std::string& name);
+std::string themeName(ThemeChoice choice);
+// The text for the menu, for example "Purple".
+std::string themeLabel(ThemeChoice choice);
+
+// Uses the palette of the theme, and sets the Borealis theme to match. For System, the palette
+// is Dark or Light from the system setting that Borealis read at start.
+void applyTheme(ThemeChoice choice);
 
 // "8:30 PM". Local time.
 std::string clockTime(int64_t unixSeconds);

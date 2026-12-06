@@ -32,6 +32,8 @@ struct AppConfig {
     std::string deinterlace;
     // The mpv "audio-channels" value. An empty value selects the default of the platform.
     std::string audio_channels;
+    // The theme: "purple" (the default), "dark", "light" or "system".
+    std::string theme;
 };
 
 // Reads the configuration. The first source that has a server URL wins:
@@ -53,6 +55,9 @@ bool use_server(const std::string& url, const std::string& name);
 
 // Sent after use_server() changes the server.
 brls::VoidEvent* server_changed();
+
+// Writes the theme to the configuration file. Returns false when the app cannot write the file.
+bool save_theme(const std::string& theme);
 
 const AppConfig& config();
 void set_config(AppConfig config);

@@ -441,7 +441,7 @@ void PlayerView::drawTechnicalInfo(NVGcontext* vg, float x, float y)
     nvgFillColor(vg, nvgRGBA(0, 0, 0, 200));
     nvgFill(vg);
 
-    nvgFillColor(vg, style::text());
+    nvgFillColor(vg, style::osdText());
     nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
     for (size_t i = 0; i < technicalInfo.size(); i++) {
         nvgText(vg, x + kPadding, y + kPadding + i * kLineHeight, technicalInfo[i].c_str(), nullptr);
@@ -497,7 +497,7 @@ void PlayerView::drawProgress(NVGcontext* vg)
     // A marker shows the position.
     nvgBeginPath(vg);
     nvgRoundedRect(vg, x + w * (float)fraction - 2, y - 8, 4, h + 16, 2);
-    nvgFillColor(vg, style::text());
+    nvgFillColor(vg, style::osdText());
     nvgFill(vg);
 }
 

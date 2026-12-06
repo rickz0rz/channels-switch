@@ -288,7 +288,7 @@ void RecordingsList::drawShow(NVGcontext* vg, size_t index, float x, float y, fl
         nvgRoundedRect(vg, badgeX, y + kRowHeight / 2 - 13, countWidth, 26, 13);
         nvgFillColor(vg, style::progress());
         nvgFill(vg);
-        nvgFillColor(vg, style::text());
+        nvgFillColor(vg, style::textOnAccent());
         nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
         nvgText(vg, badgeX + countWidth / 2, y + kRowHeight / 2, count.c_str(), nullptr);
     }
@@ -334,7 +334,7 @@ void RecordingsList::drawEpisode(NVGcontext* vg, const channels::Episode& episod
     nvgFillColor(vg, focused ? style::textOnFocused() : style::text());
     style::drawFittedText(vg, textX, y + 22, width - (textX - x) - 16, line);
     nvgFontSize(vg, 16);
-    nvgFillColor(vg, focused ? nvgRGB(90, 70, 130) : style::secondaryText());
+    nvgFillColor(vg, focused ? style::secondaryTextOnFocused() : style::secondaryText());
     style::drawFittedText(vg, textX, y + 45, width - (textX - x) - 16, details);
 
     double fraction = watchedFraction(episode);
@@ -395,7 +395,7 @@ void RecordingsList::drawJob(NVGcontext* vg, const channels::RecordingJob& job, 
     nvgFillColor(vg, focused ? style::textOnFocused() : style::text());
     style::drawFittedText(vg, textX, y + 22, width - (textX - x) - 16, line);
     nvgFontSize(vg, 16);
-    nvgFillColor(vg, focused ? nvgRGB(90, 70, 130) : style::secondaryText());
+    nvgFillColor(vg, focused ? style::secondaryTextOnFocused() : style::secondaryText());
     style::drawFittedText(vg, textX, y + 45, width - (textX - x) - 16, details);
 }
 

@@ -17,6 +17,7 @@
         backgroundColor="#000000A0">
 
         <brls:Label
+                textColor="@theme/channels-switch/osd_text"
             id="player/position"
             width="110"
             height="auto"
@@ -33,6 +34,7 @@
             marginRight="12" />
 
         <brls:Label
+                textColor="@theme/channels-switch/osd_text"
             id="player/duration"
             width="110"
             height="auto"
@@ -42,6 +44,7 @@
             text="" />
 
         <brls:Label
+                textColor="@theme/channels-switch/osd_text"
             width="auto"
             height="auto"
             marginLeft="30"
@@ -52,6 +55,7 @@
     </brls:Box>
 
     <brls:Label
+                textColor="@theme/channels-switch/osd_text"
         id="player/status"
         width="auto"
         height="auto"
@@ -84,6 +88,7 @@
             axis="column">
 
             <brls:Label
+                textColor="@theme/channels-switch/osd_text"
                 id="player/title"
                 width="auto"
                 height="auto"
@@ -97,11 +102,12 @@
                 height="auto"
                 marginTop="4"
                 fontSize="20"
-                textColor="@theme/channels-switch/secondary_text"
+                textColor="@theme/channels-switch/osd_secondary_text"
                 singleLine="true"
                 text="" />
 
             <brls:Label
+                textColor="@theme/channels-switch/osd_text"
                 id="player/summary"
                 width="auto"
                 height="auto"

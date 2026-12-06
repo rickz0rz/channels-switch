@@ -5,22 +5,95 @@
 
 namespace channels_switch::style {
 
-void applyTheme()
+namespace {
+
+const Palette kPurple = {
+    nvgRGB(24, 17, 36),    nvgRGB(118, 94, 166), nvgRGB(222, 208, 250), nvgRGB(68, 39, 116),
+    nvgRGB(44, 30, 72),    nvgRGB(222, 208, 250), nvgRGB(160, 100, 255), nvgRGB(232, 64, 76),
+    nvgRGB(255, 255, 255), nvgRGB(32, 20, 50),   nvgRGB(185, 170, 212), nvgRGB(90, 70, 130),
+    nvgRGB(255, 255, 255), nvgRGB(76, 48, 128),  nvgRGB(128, 128, 30),  nvgRGB(255, 255, 255),
+    nvgRGB(70, 55, 100),   nvgRGB(118, 94, 166), nvgRGB(255, 255, 255), false,
+};
+
+const Palette kDark = {
+    nvgRGB(28, 28, 31),    nvgRGB(72, 72, 80),   nvgRGB(228, 228, 234), nvgRGB(60, 60, 68),
+    nvgRGB(44, 44, 50),    nvgRGB(228, 228, 234), nvgRGB(0, 170, 220),   nvgRGB(232, 64, 76),
+    nvgRGB(255, 255, 255), nvgRGB(24, 24, 28),   nvgRGB(170, 170, 180), nvgRGB(80, 80, 92),
+    nvgRGB(255, 255, 255), nvgRGB(76, 76, 88),   nvgRGB(128, 128, 30),  nvgRGB(255, 255, 255),
+    nvgRGB(64, 64, 72),    nvgRGB(72, 72, 80),   nvgRGB(255, 255, 255), false,
+};
+
+const Palette kLight = {
+    nvgRGB(235, 235, 240), nvgRGB(204, 206, 216), nvgRGB(50, 90, 200),   nvgRGB(214, 220, 236),
+    nvgRGB(250, 250, 252), nvgRGB(50, 90, 200),  nvgRGB(50, 90, 200),   nvgRGB(208, 36, 48),
+    nvgRGB(28, 28, 34),    nvgRGB(255, 255, 255), nvgRGB(96, 96, 108),  nvgRGB(214, 224, 250),
+    nvgRGB(255, 255, 255), nvgRGB(206, 212, 230), nvgRGB(226, 214, 120), nvgRGB(60, 60, 70),
+    nvgRGB(200, 200, 210), nvgRGB(50, 90, 200),  nvgRGB(255, 255, 255), true,
+};
+
+const Palette* g_palette = &kPurple;
+
+// The theme variant of the system, as Borealis read it at start. applyTheme() changes the
+// variant, so keep the first value.
+brls::ThemeVariant systemVariant()
 {
-    auto& theme = brls::Theme::getDarkTheme();
-    theme.addColor("brls/background", background());
-    theme.addColor("brls/clear", background());
-    theme.addColor("brls/accent", progress());
-    theme.addColor("brls/highlight/color1", nvgRGB(160, 100, 255));
-    theme.addColor("brls/highlight/color2", nvgRGB(222, 208, 250));
-    theme.addColor("brls/click_pulse", nvgRGBA(160, 100, 255, 38));
-    theme.addColor("brls/button/primary_enabled_background", channelCell());
-    theme.addColor("brls/button/primary_enabled_text", text());
-    theme.addColor("brls/button/highlight_enabled_text", channelCellFocused());
-    theme.addColor("brls/applet_frame/separator", nvgRGB(70, 55, 100));
-    theme.addColor("brls/list/listItem_value_color", channelCellFocused());
-    theme.addColor("channels-switch/secondary_text", secondaryText());
-    theme.addColor("channels-switch/recording", recording());
+    static brls::ThemeVariant variant = brls::Application::getPlatform()->getThemeVariant();
+    return variant;
+}
+
+}  // namespace
+
+const Palette& palette() { return *g_palette; }
+
+ThemeChoice themeFromName(const std::string& name)
+{
+    if (name == "dark") return ThemeChoice::Dark;
+    if (name == "light") return ThemeChoice::Light;
+    if (name == "system") return ThemeChoice::System;
+    return ThemeChoice::Purple;
+}
+
+std::string themeName(ThemeChoice choice)
+{
+    switch (choice) {
+        case ThemeChoice::Dark: return "dark";
+        case ThemeChoice::Light: return "light";
+        case ThemeChoice::System: return "system";
+        default: return "purple";
+    }
+}
+
+std::string themeLabel(ThemeChoice choice) { return brls::getStr("main/theme/" + themeName(choice)); }
+
+void applyTheme(ThemeChoice choice)
+{
+    brls::ThemeVariant system = systemVariant();
+    switch (choice) {
+        case ThemeChoice::Dark: g_palette = &kDark; break;
+        case ThemeChoice::Light: g_palette = &kLight; break;
+        case ThemeChoice::System: g_palette = system == brls::ThemeVariant::LIGHT ? &kLight : &kDark; break;
+        default: g_palette = &kPurple; break;
+    }
+    const Palette& p = *g_palette;
+    auto variant = p.light ? brls::ThemeVariant::LIGHT : brls::ThemeVariant::DARK;
+    auto& theme = p.light ? brls::Theme::getLightTheme() : brls::Theme::getDarkTheme();
+    theme.addColor("brls/background", p.background);
+    theme.addColor("brls/clear", p.background);
+    theme.addColor("brls/accent", p.accent);
+    theme.addColor("brls/highlight/color1", p.accent);
+    theme.addColor("brls/highlight/color2", p.programFocused);
+    theme.addColor("brls/click_pulse", nvgTransRGBA(p.accent, 38));
+    theme.addColor("brls/button/primary_enabled_background", p.primaryButton);
+    theme.addColor("brls/button/primary_enabled_text", p.primaryButtonText);
+    theme.addColor("brls/button/highlight_enabled_text", p.light ? p.accent : p.channelCellFocused);
+    theme.addColor("brls/applet_frame/separator", p.separator);
+    theme.addColor("brls/list/listItem_value_color", p.light ? p.accent : p.channelCellFocused);
+    theme.addColor("channels-switch/secondary_text", p.secondaryText);
+    theme.addColor("channels-switch/recording", p.recording);
+    // The player panels are dark in each theme.
+    theme.addColor("channels-switch/osd_text", osdText());
+    theme.addColor("channels-switch/osd_secondary_text", nvgRGB(200, 200, 210));
+    brls::Application::getPlatform()->setThemeVariant(variant);
 }
 
 static std::string formatLocal(int64_t unixSeconds, const char* format)

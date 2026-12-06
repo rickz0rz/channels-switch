@@ -48,6 +48,57 @@ std::vector<GuideRow> makeRows(std::vector<channels::GuideChannel> guide)
     return rows;
 }
 
+// Makes the guide screen again with the new theme. Wait until the menus have closed: Borealis
+// gives the focus back to the old screen when a menu closes.
+void rebuildWithTheme(style::ThemeChoice choice, int tries = 0)
+{
+    auto stack = brls::Application::getActivitiesStack();
+    if (stack.size() > 1 && tries < 600) {
+        brls::sync([choice, tries]() { rebuildWithTheme(choice, tries + 1); });
+        return;
+    }
+    if (stack.empty()) {
+        return;
+    }
+    style::applyTheme(choice);
+    brls::Activity* root = stack.front();
+    brls::View* content = root->createContentView();
+    // Move the focus to the new screen before the old screen is deleted. giveFocus() calls the
+    // view that has the focus.
+    brls::Application::giveFocus(content);
+    root->setContentView(content);
+    content->willAppear(true);
+}
+
+const std::vector<style::ThemeChoice> kThemes = {style::ThemeChoice::Purple, style::ThemeChoice::Dark,
+                                                 style::ThemeChoice::Light, style::ThemeChoice::System};
+
+// The theme menu. A new theme rebuilds the screens, because Borealis views keep the colors that
+// they got when they were made.
+void showThemes()
+{
+    std::vector<std::string> items;
+    size_t current = 0;
+    for (size_t i = 0; i < kThemes.size(); i++) {
+        items.push_back(style::themeLabel(kThemes[i]));
+        if (style::themeName(kThemes[i]) == style::themeName(style::themeFromName(channels_switch::config().theme))) {
+            current = i;
+        }
+    }
+    auto* dropdown = new brls::Dropdown(
+        "main/theme/title"_i18n, items,
+        [](int selected) {
+            if (selected < 0 || selected >= (int)kThemes.size()) return;
+            auto choice = kThemes[selected];
+            if (style::themeName(choice) == channels_switch::config().theme) return;
+            channels_switch::save_theme(style::themeName(choice));
+            brls::Logger::info("Theme: {}", style::themeName(choice));
+            brls::sync([choice]() { rebuildWithTheme(choice); });
+        },
+        (int)current);
+    brls::Application::pushActivity(new brls::Activity(dropdown));
+}
+
 }  // namespace
 
 PlayQueue makeLiveQueue(const std::vector<GuideRow>& rows, size_t index)
@@ -108,14 +159,17 @@ void GuideView::showOptions()
     if (!config.server_url.empty()) {
         server += ": " + (config.server_name.empty() ? config.server_url : config.server_name);
     }
-    std::vector<std::string> items = {server, "main/guide/about"_i18n, "main/guide/exit"_i18n};
+    std::string theme = "main/theme/title"_i18n + ": " + style::themeLabel(style::themeFromName(config.theme));
+    std::vector<std::string> items = {server, theme, "main/guide/about"_i18n, "main/guide/exit"_i18n};
     auto* dropdown = new brls::Dropdown("main/guide/options"_i18n, items, [](int selected) {
         // Open the next screen after this menu closes.
         if (selected == 0) {
             brls::sync([]() { brls::Application::pushActivity(new ServerActivity(false)); });
         } else if (selected == 1) {
-            brls::sync([]() { brls::Application::pushActivity(new AboutActivity()); });
+            brls::sync([]() { showThemes(); });
         } else if (selected == 2) {
+            brls::sync([]() { brls::Application::pushActivity(new AboutActivity()); });
+        } else if (selected == 3) {
             brls::Application::quit();
         }
     });
@@ -282,7 +336,7 @@ void GuideView::updateHeader()
 
     if (const auto* job = jobFor(*airing)) {
         style::addChip(chips, job->skipped ? "main/program/chip_skipped"_i18n : "main/program/chip_record"_i18n,
-                       style::recording(), style::text());
+                       style::recording(), style::textOnAccent());
     }
     for (const auto& tag : airing->tags) {
         bool isNew = tag == "New" || tag.find("Premiere") != std::string::npos;

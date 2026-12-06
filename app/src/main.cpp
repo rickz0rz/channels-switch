@@ -139,13 +139,10 @@ int main(int argc, char* argv[])
         brls::sync([]() { brls::Application::notify("main/applet_mode"_i18n); });
     }
 #endif
-    brls::Application::getPlatform()->setThemeVariant(brls::ThemeVariant::DARK);
     // + opens the Options menu of the guide, which has "Exit". A global + would close the app at once.
     brls::Application::setGlobalQuit(false);
 
-    brls::Theme::getLightTheme().addColor("channels-switch/secondary_text", nvgRGB(110, 110, 110));
-    brls::Theme::getLightTheme().addColor("channels-switch/recording", nvgRGB(200, 40, 50));
-    channels_switch::style::applyTheme();
+    channels_switch::style::applyTheme(channels_switch::style::themeFromName(channels_switch::config().theme));
 
     brls::Application::registerXMLView("RemoteImage", channels_switch::RemoteImage::create);
     brls::Application::registerXMLView("GuideGrid", channels_switch::GuideGrid::create);

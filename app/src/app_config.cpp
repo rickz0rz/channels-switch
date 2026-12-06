@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <nlohmann/json.hpp>
 #include <sys/stat.h>
 
@@ -41,6 +42,7 @@ void read_config_file(AppConfig& result)
         result.hwdec = json.value("hwdec", "");
         result.deinterlace = json.value("deinterlace", "");
         result.audio_channels = json.value("audio_channels", "");
+        result.theme = json.value("theme", "");
     } catch (const std::exception& error) {
         brls::Logger::error("Cannot read {}: {}", result.config_path, error.what());
     }
@@ -56,8 +58,8 @@ void make_folders(const std::string& file)
     }
 }
 
-// Writes the server to the configuration file. It keeps the other values of the file.
-bool save_server(const std::string& path, const std::string& url, const std::string& name)
+// Changes values of the configuration file. It keeps the other values of the file.
+bool save_values(const std::string& path, const std::function<void(nlohmann::json&)>& change)
 {
     nlohmann::json json = nlohmann::json::object();
     if (std::ifstream file(path); file) {
@@ -70,12 +72,7 @@ bool save_server(const std::string& path, const std::string& url, const std::str
     if (!json.is_object()) {
         json = nlohmann::json::object();
     }
-    json["server_url"] = url;
-    if (name.empty()) {
-        json.erase("server_name");
-    } else {
-        json["server_name"] = name;
-    }
+    change(json);
 
     make_folders(path);
     // Write a new file, then replace the old file, so a failure does not leave half a file.
@@ -92,6 +89,18 @@ bool save_server(const std::string& path, const std::string& url, const std::str
     }
     std::remove(path.c_str());
     return std::rename(temporary.c_str(), path.c_str()) == 0;
+}
+
+bool save_server(const std::string& path, const std::string& url, const std::string& name)
+{
+    return save_values(path, [&](nlohmann::json& json) {
+        json["server_url"] = url;
+        if (name.empty()) {
+            json.erase("server_name");
+        } else {
+            json["server_name"] = name;
+        }
+    });
 }
 
 }  // namespace
@@ -142,5 +151,15 @@ brls::VoidEvent* server_changed() { return &g_server_changed; }
 
 const AppConfig& config() { return g_config; }
 void set_config(AppConfig config) { g_config = std::move(config); }
+
+bool save_theme(const std::string& theme)
+{
+    g_config.theme = theme;
+    bool saved = save_values(g_config.config_path, [&](nlohmann::json& json) { json["theme"] = theme; });
+    if (!saved) {
+        brls::Logger::error("Cannot write {}", g_config.config_path);
+    }
+    return saved;
+}
 
 }  // namespace channels_switch
