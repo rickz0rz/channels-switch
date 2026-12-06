@@ -77,6 +77,7 @@ PlayItem makeItem(const channels::Client& client, const channels::Episode& episo
     item.image = episode.image_url.empty() ? episode.thumbnail_url : ImageCache::sized(episode.image_url, 480, 270);
     item.summary = episode.summary;
     item.commercials = episode.commercial_breaks();
+    item.fileId = episode.id;
     return item;
 }
 
@@ -91,6 +92,10 @@ RecordingsView::RecordingsView()
 
     this->registerAction("main/guide/refresh"_i18n, brls::BUTTON_Y, [this](brls::View*) {
         this->load();
+        return true;
+    });
+    this->registerAction("main/guide/options"_i18n, brls::BUTTON_START, [this](brls::View*) {
+        showOptions();
         return true;
     });
 
@@ -206,7 +211,64 @@ void RecordingsView::play(size_t showIndex, size_t episodeIndex, bool fromStart)
     if (fromStart && episodeIndex < queue.items.size()) {
         queue.items[episodeIndex].startSeconds = 0;
     }
+    // Show the new watch positions after the player closes. The save can end after this view
+    // closes, so check that the view still exists.
+    queue.onClose = [this, alive = std::weak_ptr<bool>(alive)]() {
+        if (!alive.expired()) {
+            this->load();
+        }
+    };
     brls::Application::pushActivity(new PlayerActivity(std::move(queue)), brls::TransitionAnimation::NONE);
+}
+
+void RecordingsView::showOptions()
+{
+    const channels::Episode* episode = list->focusedEpisode();
+    if (!episode) {
+        brls::Application::notify("main/recordings/select_episode"_i18n);
+        return;
+    }
+    bool watched = episode->watched;
+    std::string fileId = episode->id;
+    std::vector<std::string> items = {watched ? "main/recordings/mark_unwatched"_i18n
+                                              : "main/recordings/mark_watched"_i18n};
+    auto* dropdown = new brls::Dropdown("main/guide/options"_i18n, items, [this, fileId, watched](int selected) {
+        if (selected == 0) {
+            setWatched(fileId, !watched);
+        }
+    });
+    brls::Application::pushActivity(new brls::Activity(dropdown));
+}
+
+void RecordingsView::setWatched(const std::string& fileId, bool watched)
+{
+    auto client = channels_switch::client();
+    if (!client) {
+        return;
+    }
+    ASYNC_RETAIN
+    brls::async([ASYNC_TOKEN, client, fileId, watched]() {
+        std::string error;
+        try {
+            client->set_watched(fileId, watched);
+            // "Not watched" also starts the recording again from the start.
+            if (!watched) {
+                client->set_playback_time(fileId, 0);
+            }
+        } catch (const std::exception& e) {
+            error = e.what();
+        }
+        brls::sync([ASYNC_TOKEN, fileId, watched, error]() {
+            ASYNC_RELEASE
+            if (!error.empty()) {
+                brls::Logger::error("Cannot change the watch state of recording {}: {}", fileId, error);
+                brls::Application::notify("main/recordings/change_error"_i18n);
+                return;
+            }
+            brls::Logger::info("Recording {}: {}", fileId, watched ? "watched" : "not watched");
+            this->load();
+        });
+    });
 }
 
 brls::View* RecordingsActivity::createContentView()

@@ -132,6 +132,7 @@ In the recordings:
 | X | Play the episode from the start. |
 | L, R | Go up or down one page. |
 | Y | Get the recordings again. |
+| + | On an episode: open the Options menu, to mark the episode as watched or as not watched. |
 | B | Go back to the guide. |
 
 In the player:
@@ -144,7 +145,9 @@ In the player:
 | Up, down | Go to the next or the previous channel or episode. |
 | Left, right | Go back 10 seconds or forward 30 seconds. This works only for recordings. |
 
-The progress bar of a recording shows the commercial breaks in yellow. The player skips a break when playback goes into it. To watch a break, seek into it, or set "Skip commercials" to Off in the options. The app does not send the watch position to the server.
+The progress bar of a recording shows the commercial breaks in yellow. The player skips a break when playback goes into it. To watch a break, seek into it, or set "Skip commercials" to Off in the options.
+
+The player saves the watch position of a recording to the server each 10 seconds, and when it closes. When less than 2 minutes remain, it marks the recording as watched. Thus the other Channels apps continue at the same position. "Mark as not watched" also sets the position to the start.
 
 ## Test with button input on macOS
 

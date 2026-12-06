@@ -68,3 +68,18 @@ TEST_CASE("escape keeps unreserved characters and encodes the others")
     CHECK(Client::escape("a b/c") == "a%20b%2Fc");
     CHECK_THROWS_AS(Client::escape(""), std::invalid_argument);
 }
+
+TEST_CASE_FIXTURE(Fixture, "requests that change a recording use the paths of the web UI")
+{
+    client.set_playback_time("395", 1234);
+    client.set_watched("395", true);
+    client.set_watched("395", false);
+    client.delete_recording("395");
+    client.set_playback_time("395", -5);
+    REQUIRE(transport->requests.size() == 5);
+    CHECK(transport->requests[0] == "PUT http://dvr.test:8089/dvr/files/395/playback_time/1234");
+    CHECK(transport->requests[1] == "PUT http://dvr.test:8089/dvr/files/395/watch");
+    CHECK(transport->requests[2] == "PUT http://dvr.test:8089/dvr/files/395/unwatch");
+    CHECK(transport->requests[3] == "DELETE http://dvr.test:8089/dvr/files/395");
+    CHECK(transport->requests[4] == "PUT http://dvr.test:8089/dvr/files/395/playback_time/0");
+}

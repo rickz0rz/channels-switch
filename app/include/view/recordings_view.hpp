@@ -3,6 +3,7 @@
 #pragma once
 
 #include <borealis.hpp>
+#include <memory>
 
 #include "ui/image_cache.hpp"
 #include "view/recordings_list.hpp"
@@ -20,6 +21,13 @@ private:
     void showMessage(const std::string& text);
     void updateHeader();
     void play(size_t show, size_t episode, bool fromStart);
+    // The Options menu (+) of the focused episode.
+    void showOptions();
+    // Sends the watch state to the server, then loads the list again.
+    void setWatched(const std::string& fileId, bool watched);
+
+    // Expires when the view is deleted. Callbacks that can come later check it.
+    std::shared_ptr<bool> alive = std::make_shared<bool>(true);
 
     BRLS_BIND(RemoteImage, image, "recordings/image");
     BRLS_BIND(brls::Label, title, "recordings/title");

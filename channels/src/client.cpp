@@ -39,9 +39,11 @@ Client::Client(std::string base_url, std::shared_ptr<HttpTransport> transport)
     }
 }
 
-std::string Client::get(const std::string& path) const
+std::string Client::get(const std::string& path) const { return send("GET", path); }
+
+std::string Client::send(const std::string& method, const std::string& path) const
 {
-    auto response = transport_->get(base_url_ + path);
+    auto response = method == "GET" ? transport_->get(base_url_ + path) : transport_->send(method, base_url_ + path);
     if (response.status < 200 || response.status >= 300) {
         if (response.body.size() > kMaxErrorBodyLength) {
             response.body.resize(kMaxErrorBodyLength);
@@ -122,5 +124,17 @@ std::string Client::escape(const std::string& segment)
     }
     return out;
 }
+
+void Client::set_playback_time(const std::string& file_id, int seconds) const
+{
+    send("PUT", "/dvr/files/" + escape(file_id) + "/playback_time/" + std::to_string(seconds < 0 ? 0 : seconds));
+}
+
+void Client::set_watched(const std::string& file_id, bool watched) const
+{
+    send("PUT", "/dvr/files/" + escape(file_id) + (watched ? "/watch" : "/unwatch"));
+}
+
+void Client::delete_recording(const std::string& file_id) const { send("DELETE", "/dvr/files/" + escape(file_id)); }
 
 }  // namespace channels

@@ -72,6 +72,14 @@ public:
 
     std::vector<RecordingJob> recording_jobs() const;
 
+    // Requests that change the server. The file identifier is the same as Episode::id.
+    // Saves the resume position of a recording, in whole seconds.
+    void set_playback_time(const std::string& file_id, int seconds) const;
+    // Marks a recording as watched or as not watched.
+    void set_watched(const std::string& file_id, bool watched) const;
+    // Moves a recording to the trash of the server. The web UI of the server can restore it.
+    void delete_recording(const std::string& file_id) const;
+
     // Stream URIs. These methods send no request.
     // The server tunes a tuner when the player opens a channel URI.
     std::string channel_stream_url(const std::string& channel_number, StreamFormat format = StreamFormat::MpegTs,
@@ -85,6 +93,7 @@ public:
 
 private:
     std::string get(const std::string& path) const;
+    std::string send(const std::string& method, const std::string& path) const;
 
     std::string base_url_;
     std::shared_ptr<HttpTransport> transport_;

@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <ctime>
 
+#include "app_config.hpp"
 #include "ui/style.hpp"
 
 using namespace brls::literals;
@@ -17,6 +18,10 @@ constexpr brls::Time kTechnicalInfoRefreshUs = 500 * 1000;
 constexpr double kSeekBackSeconds = 10;
 constexpr double kSeekForwardSeconds = 30;
 constexpr size_t kMaxSummary = 220;
+// The interval between two saves of the watch position of a recording.
+constexpr brls::Time kSaveIntervalUs = 10 * 1000 * 1000;
+// A recording counts as watched when less than this time remains.
+constexpr double kWatchedRemainingSeconds = 120;
 
 std::string formatTime(double seconds)
 {
@@ -143,6 +148,8 @@ PlayerView::PlayerView(PlayQueue queue)
         if (event == PlayerEvent::Failed) {
             this->showOsd();
         } else if (event == PlayerEvent::Ended) {
+            this->ended = true;
+            this->saveProgress(true);
             this->close();
         }
     });
@@ -154,6 +161,9 @@ PlayerView::PlayerView(PlayQueue queue)
 PlayerView::~PlayerView()
 {
     MpvPlayer::instance().getEvent()->unsubscribe(playerSubscription);
+    // Save the position before stop() clears it. The view that opened the player updates after
+    // the server has the position.
+    saveProgress(true, queue.onClose);
     MpvPlayer::instance().stop();
     ImageCache::instance().setPaused(false);
     brls::Application::getPlatform()->disableScreenDimming(false, "", "channels-switch");
@@ -164,11 +174,19 @@ void PlayerView::play(size_t index)
     if (index >= queue.items.size()) {
         return;
     }
+    // Save the position of the item that played before, while the player still has it.
+    if (index != queue.index) {
+        saveProgress(true);
+    }
     queue.index = index;
     const auto& item = queue.items[index];
     MpvPlayer::instance().load(item.url, item.startSeconds);
     shownAiringTime = -1;
     lastPosition = -1;
+    savedPosition = item.startSeconds;
+    ended = false;
+    nextSaveTime = brls::getCPUTimeUsec() + kSaveIntervalUs;
+    watchedSent = false;
     updateInfo();
     showOsd();
 }
@@ -361,6 +379,7 @@ void PlayerView::draw(NVGcontext* vg, float x, float y, float width, float heigh
     ImageCache::instance().setPaused(player.loading());
 
     skipCommercials();
+    saveProgress(false);
 
     // A live channel goes to its next program while it plays.
     const channels::Airing* airing = currentAiring();
@@ -524,5 +543,58 @@ PlayerActivity::PlayerActivity(PlayQueue queue)
 }
 
 brls::View* PlayerActivity::createContentView() { return new PlayerView(queue); }
+
+void PlayerView::saveProgress(bool force, std::function<void()> then)
+{
+    auto finish = [then]() {
+        if (then) {
+            brls::sync(then);
+        }
+    };
+    const auto& item = queue.items[queue.index];
+    auto client = channels_switch::client();
+    auto& player = MpvPlayer::instance();
+    double position = player.position();
+    double length = player.duration();
+    if (item.live || item.fileId.empty() || !client || (!ended && (position <= 0 || player.loading()))) {
+        finish();
+        return;
+    }
+    brls::Time now = brls::getCPUTimeUsec();
+    if (!force && now < nextSaveTime) {
+        return;
+    }
+    nextSaveTime = now + kSaveIntervalUs;
+
+    // Near the end, the recording counts as watched, as in the other Channels apps.
+    bool watched = ended || (length > 0 && length - position <= kWatchedRemainingSeconds);
+    bool sendWatched = watched && !watchedSent;
+    bool sendPosition = !watched && std::fabs(position - savedPosition) >= 1;
+    if (!sendWatched && !sendPosition) {
+        finish();
+        return;
+    }
+    watchedSent = watchedSent || sendWatched;
+    savedPosition = position;
+
+    std::string fileId = item.fileId;
+    int seconds = (int)position;
+    brls::async([client, fileId, seconds, sendWatched, then]() {
+        try {
+            if (sendWatched) {
+                client->set_watched(fileId, true);
+                brls::Logger::info("Recording {}: watched", fileId);
+            } else {
+                client->set_playback_time(fileId, seconds);
+                brls::Logger::debug("Recording {}: position {} s", fileId, seconds);
+            }
+        } catch (const std::exception& e) {
+            brls::Logger::warning("Cannot save the watch state of recording {}: {}", fileId, e.what());
+        }
+        if (then) {
+            brls::sync(then);
+        }
+    });
+}
 
 }  // namespace channels_switch

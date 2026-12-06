@@ -88,6 +88,16 @@ The client does not use these endpoints yet.
 | `GET /settings` | Server settings |
 | `GET /api/v1/movies`, `GET /api/v1/videos`, `GET /api/v1/collections` | Empty lists on our server, so we do not know the item fields |
 
-## Not examined
+## Requests that change the server
 
-We did not send requests that change the server. These include changes to watch state, resume position, recording rules and deletions.
+The web UI of the server (`/bundle.js`) uses these requests. The app uses the first three. We tested them on one recording.
+
+| Request | Function |
+|---|---|
+| `PUT /dvr/files/{id}/playback_time/{seconds}` | Saves the resume position, in whole seconds. The web player sends it on a timer while it plays. |
+| `PUT /dvr/files/{id}/watch`, `PUT /dvr/files/{id}/unwatch` | Marks a recording as watched or as not watched. The response is the file. |
+| `DELETE /dvr/files/{id}` | Moves a recording to the trash. The response is the file. |
+| `PUT /dvr/files/{id}/undelete` | Restores a recording from the trash. |
+| `PUT /dvr/files/{id}/permanently_delete` | Deletes a recording permanently. The web UI asks first. |
+| `POST /dvr/jobs/new`, `DELETE /dvr/jobs/{id}` | Schedules or cancels one recording. Not examined in detail. |
+| `POST /dvr/rules/new`, `DELETE /dvr/rules/{id}` | Makes or deletes a recording rule (pass). Not examined in detail. |

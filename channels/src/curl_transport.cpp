@@ -27,7 +27,9 @@ CurlTransport::CurlTransport()
     std::call_once(once, [] { curl_global_init(CURL_GLOBAL_DEFAULT); });
 }
 
-HttpResponse CurlTransport::get(const std::string& url)
+HttpResponse CurlTransport::get(const std::string& url) { return send("GET", url); }
+
+HttpResponse CurlTransport::send(const std::string& method, const std::string& url)
 {
     CurlHandle curl;
     if (!curl.handle) {
@@ -38,6 +40,9 @@ HttpResponse CurlTransport::get(const std::string& url)
     char error[CURL_ERROR_SIZE] = {};
 
     curl_easy_setopt(curl.handle, CURLOPT_URL, url.c_str());
+    if (method != "GET") {
+        curl_easy_setopt(curl.handle, CURLOPT_CUSTOMREQUEST, method.c_str());
+    }
     curl_easy_setopt(curl.handle, CURLOPT_WRITEFUNCTION, write_body);
     curl_easy_setopt(curl.handle, CURLOPT_WRITEDATA, &response.body);
     curl_easy_setopt(curl.handle, CURLOPT_ERRORBUFFER, error);
@@ -51,7 +56,7 @@ HttpResponse CurlTransport::get(const std::string& url)
 
     CURLcode code = curl_easy_perform(curl.handle);
     if (code != CURLE_OK) {
-        throw TransportError(std::string("GET ") + url + " failed: " + (error[0] ? error : curl_easy_strerror(code)));
+        throw TransportError(method + " " + url + " failed: " + (error[0] ? error : curl_easy_strerror(code)));
     }
 
     curl_easy_getinfo(curl.handle, CURLINFO_RESPONSE_CODE, &response.status);

@@ -112,11 +112,33 @@ RecordingsList::RecordingsList()
 
 void RecordingsList::setShows(std::vector<RecordedShow> newShows)
 {
+    // Keep the focus on the same show and episode when they are still in the list.
+    std::string showId, episodeId;
+    if (showIndex < shows.size()) {
+        showId = shows[showIndex].show.id;
+        if (episodeIndex < shows[showIndex].episodes.size()) {
+            episodeId = shows[showIndex].episodes[episodeIndex].id;
+        }
+    }
     shows = std::move(newShows);
-    showIndex = std::min(showIndex, shows.empty() ? 0 : shows.size() - 1);
-    episodeIndex = 0;
+
+    size_t newShow = std::min(showIndex, shows.empty() ? 0 : shows.size() - 1);
+    size_t newEpisode = 0;
+    for (size_t i = 0; i < shows.size(); i++) {
+        if (shows[i].show.id != showId) continue;
+        newShow = i;
+        for (size_t j = 0; j < shows[i].episodes.size(); j++) {
+            if (shows[i].episodes[j].id == episodeId) newEpisode = j;
+        }
+    }
+    bool sameShow = newShow < shows.size() && shows[newShow].show.id == showId;
+    showIndex = newShow;
+    episodeIndex = sameShow ? newEpisode : 0;
+    int visible = visibleRows();
     showTop = std::min(showTop, showIndex);
-    episodeTop = 0;
+    if (showIndex >= showTop + visible) showTop = showIndex - visible + 1;
+    episodeTop = sameShow ? std::min(episodeTop, episodeIndex) : 0;
+    if (episodeIndex >= episodeTop + visible) episodeTop = episodeIndex - visible + 1;
     episodeColumn = episodeColumn && !shows.empty();
     focusChanged();
 }

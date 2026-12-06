@@ -3,6 +3,7 @@
 #pragma once
 
 #include <borealis.hpp>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -27,6 +28,9 @@ struct PlayItem {
     std::string image;
     std::string summary;
     std::vector<std::pair<double, double>> commercials;
+    // For a recording: the file on the server. The player saves the watch position to it.
+    // Empty for live TV and for a URL from "-p".
+    std::string fileId;
 };
 
 // The items that the player can change between. For live TV, these are the channels, and the
@@ -34,6 +38,8 @@ struct PlayItem {
 struct PlayQueue {
     std::vector<PlayItem> items;
     size_t index = 0;
+    // Called after the player closes, when the server has the last watch position.
+    std::function<void()> onClose;
 };
 
 class PlayerView : public brls::Box {
@@ -55,6 +61,10 @@ private:
     void drawProgress(NVGcontext* vg);
     // Jumps over a commercial break when normal playback goes into one.
     void skipCommercials();
+    // Sends the watch position of a recording to the server: each 10 seconds while it plays, and
+    // with force when the item changes or the player closes. Near the end, it marks the recording
+    // as watched. then runs on the main thread after the request, also when there is no request.
+    void saveProgress(bool force, std::function<void()> then = nullptr);
     void drawTechnicalInfo(NVGcontext* vg, float x, float y);
     void openOptions();
     void openAudioTracks();
@@ -67,6 +77,10 @@ private:
     bool showTechnicalInfo = false;
     bool commercialSkip = true;
     double lastPosition = -1;
+    double savedPosition = -1;
+    brls::Time nextSaveTime = 0;
+    bool watchedSent = false;
+    bool ended = false;  // The current recording played to its end.
     std::vector<std::string> technicalInfo;
     int64_t shownAiringTime = -1;
     brls::Event<PlayerEvent>::Subscription playerSubscription;
