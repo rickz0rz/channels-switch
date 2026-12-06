@@ -140,6 +140,15 @@ GuideView::GuideView()
         showOptions();
         return true;
     });
+    // B on the guide exits the app. The app asks first. This replaces the dialog of Borealis, which
+    // has an "OK" button.
+    this->registerAction("hints/exit"_i18n, brls::BUTTON_B, [](brls::View*) {
+        auto* dialog = new brls::Dialog("hints/exit_hint"_i18n);
+        dialog->addButton("hints/cancel"_i18n, []() {});
+        dialog->addButton("hints/exit"_i18n, []() { brls::Application::quit(); });
+        dialog->open();
+        return true;
+    });
 
     // A new server has other channels: load the guide again.
     serverChanged = channels_switch::server_changed()->subscribe([this]() {

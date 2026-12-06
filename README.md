@@ -133,6 +133,7 @@ In the guide:
 | Y | Get the guide again. |
 | − | Open the recordings. |
 | + | Open the Options menu: change the server, select the theme, show the About screen, or exit. |
+| B | Exit the app. The app asks first. |
 
 A red dot in the guide shows a program that the server records. A red ring shows an airing that a pass skips.
 

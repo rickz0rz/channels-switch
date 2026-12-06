@@ -98,8 +98,9 @@ set(STAGE_COMMANDS
     COMMAND ${CMAKE_COMMAND} -E rm -rf ${STAGED_RESOURCES}
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/resources ${STAGED_RESOURCES}
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOREALIS_RESOURCES}/material ${STAGED_RESOURCES}/material
-    COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOREALIS_RESOURCES}/img/sys ${STAGED_RESOURCES}/img/sys
-    COMMAND ${CMAKE_COMMAND} -E copy ${BOREALIS_RESOURCES}/i18n/en-US/hints.json ${STAGED_RESOURCES}/i18n/en-US/hints.json)
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOREALIS_RESOURCES}/img/sys ${STAGED_RESOURCES}/img/sys)
+# The app has its own i18n/<locale>/hints.json, with the labels that Borealis uses (for example "OK"
+# and "Cancel"). It does not use the file of Borealis, so the app controls all of its text.
 if (PLATFORM_DESKTOP)
     # The Switch uses its system font. The desktop needs a font file.
     list(APPEND STAGE_COMMANDS
