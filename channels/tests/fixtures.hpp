@@ -23,10 +23,12 @@ inline std::string read_fixture(const std::string& name)
 // Sends a fixture for each known path, and 404 for all other paths. It records each URL.
 class FixtureTransport : public channels::HttpTransport {
 public:
-    // Records a request that changes the server as "<method> <url>", and answers with status 200.
-    channels::HttpResponse send(const std::string& method, const std::string& url) override
+    // Records a request that changes the server as "<method> <url>", and its body. It answers
+    // with status 200 and an empty object.
+    channels::HttpResponse send(const std::string& method, const std::string& url, const std::string& body) override
     {
         requests.push_back(method + " " + url);
+        bodies.push_back(body);
         return {200, "{}"};
     }
 
@@ -59,4 +61,5 @@ public:
     }
 
     std::vector<std::string> requests;
+    std::vector<std::string> bodies;
 };

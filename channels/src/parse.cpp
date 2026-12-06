@@ -256,5 +256,35 @@ std::vector<GuideChannel> guide(std::string_view text)
 }
 std::vector<RecordingJob> recording_jobs(std::string_view text) { return read_array<RecordingJob>(text, read_job); }
 
+RecordingJob recording_job(std::string_view text) { return read_job(json::parse(text)); }
+
+std::string new_job_request(std::string_view guide_json, const Airing& airing)
+{
+    json guide = json::parse(guide_json);
+    if (!guide.is_array()) {
+        return "";
+    }
+    for (const auto& channel : guide) {
+        auto airings = channel.find("Airings");
+        if (airings == channel.end() || !airings->is_array()) {
+            continue;
+        }
+        for (const auto& item : *airings) {
+            if (get<std::string>(item, "Channel") != airing.channel || get<int64_t>(item, "Time") != airing.time) {
+                continue;
+            }
+            json body = {
+                {"Name", get<std::string>(item, "Title")},
+                {"Time", airing.time},
+                {"Duration", get<int>(item, "Duration")},
+                {"Channels", json::array({airing.channel})},
+                {"Airing", item},
+            };
+            return body.dump();
+        }
+    }
+    return "";
+}
+
 }  // namespace parse
 }  // namespace channels

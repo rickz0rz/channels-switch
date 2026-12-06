@@ -41,9 +41,10 @@ Client::Client(std::string base_url, std::shared_ptr<HttpTransport> transport)
 
 std::string Client::get(const std::string& path) const { return send("GET", path); }
 
-std::string Client::send(const std::string& method, const std::string& path) const
+std::string Client::send(const std::string& method, const std::string& path, const std::string& body) const
 {
-    auto response = method == "GET" ? transport_->get(base_url_ + path) : transport_->send(method, base_url_ + path);
+    auto response =
+        method == "GET" ? transport_->get(base_url_ + path) : transport_->send(method, base_url_ + path, body);
     if (response.status < 200 || response.status >= 300) {
         if (response.body.size() > kMaxErrorBodyLength) {
             response.body.resize(kMaxErrorBodyLength);
@@ -136,5 +137,24 @@ void Client::set_watched(const std::string& file_id, bool watched) const
 }
 
 void Client::delete_recording(const std::string& file_id) const { send("DELETE", "/dvr/files/" + escape(file_id)); }
+
+RecordingJob Client::schedule_recording(const Airing& airing) const
+{
+    // A window of one second gives the airings that are on at the start time.
+    std::string guide = get(std::string("/devices/") + kAnyDevice + "/guide?time=" + std::to_string(airing.time) +
+                            "&duration=1");
+    std::string body = parse::new_job_request(guide, airing);
+    if (body.empty()) {
+        throw std::runtime_error("The guide of the server does not have this airing");
+    }
+    return parse::recording_job(send("POST", "/dvr/jobs/new", body));
+}
+
+void Client::cancel_recording(const std::string& job_id) const { send("DELETE", "/dvr/jobs/" + escape(job_id)); }
+
+RecordingJob Client::set_job_skipped(const std::string& job_id, bool skipped) const
+{
+    return parse::recording_job(send("PUT", "/dvr/jobs/" + escape(job_id) + (skipped ? "/skip" : "/unskip")));
+}
 
 }  // namespace channels

@@ -163,6 +163,7 @@ void GuideView::load()
                 return;
             }
             brls::Logger::info("Guide: {} channels", rows.size());
+            this->loadJobs();
             this->status->setVisibility(brls::Visibility::GONE);
             this->loadingMore = false;
             this->grid->setRows(std::move(rows), start, start + kChunkSeconds);
@@ -199,6 +200,46 @@ void GuideView::loadMore(int64_t from)
             }
         });
     });
+}
+
+void GuideView::loadJobs()
+{
+    auto client = channels_switch::client();
+    if (!client) {
+        return;
+    }
+    ASYNC_RETAIN
+    brls::async([ASYNC_TOKEN, client]() {
+        std::vector<channels::RecordingJob> result;
+        std::string error;
+        try {
+            result = client->recording_jobs();
+        } catch (const std::exception& e) {
+            error = e.what();
+        }
+        brls::sync([ASYNC_TOKEN, result = std::move(result), error]() mutable {
+            ASYNC_RELEASE
+            if (!error.empty()) {
+                // The guide works without the marks.
+                brls::Logger::warning("Cannot get the recording jobs: {}", error);
+                return;
+            }
+            brls::Logger::info("Recording jobs: {}", result.size());
+            this->jobs = std::move(result);
+            this->grid->setJobs(this->jobs);
+            this->updateHeader();
+        });
+    });
+}
+
+const channels::RecordingJob* GuideView::jobFor(const channels::Airing& airing) const
+{
+    for (const auto& job : jobs) {
+        if (job.records(airing)) {
+            return &job;
+        }
+    }
+    return nullptr;
 }
 
 void GuideView::updateHeader()
@@ -239,6 +280,10 @@ void GuideView::updateHeader()
                        channel.number + " " + channel.name;
     subtitle->setText(line.empty() ? when : line + "      " + when);
 
+    if (const auto* job = jobFor(*airing)) {
+        style::addChip(chips, job->skipped ? "main/program/chip_skipped"_i18n : "main/program/chip_record"_i18n,
+                       style::recording(), style::text());
+    }
     for (const auto& tag : airing->tags) {
         bool isNew = tag == "New" || tag.find("Premiere") != std::string::npos;
         style::addChip(chips, tag, isNew ? style::chipNew() : style::chip(), style::text());
@@ -265,7 +310,10 @@ void GuideView::showDetails(size_t row, const channels::Airing& airing)
         return;
     }
     auto onWatch = [this, row]() { this->watch(row); };
-    brls::Application::pushActivity(new ProgramActivity(rows[row].channel, airing, onWatch));
+    const channels::RecordingJob* job = jobFor(airing);
+    std::optional<channels::RecordingJob> current = job ? std::optional<channels::RecordingJob>(*job) : std::nullopt;
+    auto onJobsChanged = [this]() { this->loadJobs(); };
+    brls::Application::pushActivity(new ProgramActivity(rows[row].channel, airing, current, onWatch, onJobsChanged));
 }
 
 }  // namespace channels_switch

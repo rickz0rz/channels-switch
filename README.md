@@ -123,6 +123,17 @@ In the guide:
 | − | Open the recordings. |
 | + | Open the Options menu: change the server, show the About screen, or exit. |
 
+A red dot in the guide shows a program that the server records. A red ring shows an airing that a pass skips.
+
+In the details of a program:
+
+| Button | Function |
+|---|---|
+| Watch | Watch the channel of the program. |
+| Record | Schedule a recording of this airing. The recording has no padding. |
+| Cancel recording | Delete the scheduled recording. When the recording has started, the button is "Stop recording", and the app asks first. |
+| Skip this airing | For an airing that a pass records: do not record this airing. The pass continues. "Record" undoes the skip. |
+
 In the recordings:
 
 | Button | Function |

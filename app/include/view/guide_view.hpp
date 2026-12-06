@@ -22,12 +22,17 @@ private:
     // Gets the guide on a background thread, then shows it.
     void load();
     void loadMore(int64_t from);
+    // Gets the recording jobs on a background thread, then shows their marks.
+    void loadJobs();
+    // The job that records the airing, or null.
+    const channels::RecordingJob* jobFor(const channels::Airing& airing) const;
     void showMessage(const std::string& text);
     void updateHeader();
     void watch(size_t row);
     void showDetails(size_t row, const channels::Airing& airing);
 
     bool loadingMore = false;
+    std::vector<channels::RecordingJob> jobs;
     brls::VoidEvent::Subscription serverChanged;
 
     BRLS_BIND(RemoteImage, image, "guide/image");

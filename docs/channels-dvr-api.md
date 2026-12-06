@@ -90,7 +90,7 @@ The client does not use these endpoints yet.
 
 ## Requests that change the server
 
-The web UI of the server (`/bundle.js`) uses these requests. The app uses the first three. We tested them, and `undelete`, on single recordings. After a delete, `GET /dvr/files/{id}` has `"Deleted": true`, and `GET /api/v1/episodes` does not include the recording.
+The web UI of the server (`/bundle.js`) uses these requests. The app uses all of them except the trash and rule requests. We tested them, and `undelete`, on single recordings. We tested `POST /dvr/jobs/new` and `DELETE /dvr/jobs/{id}` on one airing. We did not test `skip` and `unskip`. After a delete, `GET /dvr/files/{id}` has `"Deleted": true`, and `GET /api/v1/episodes` does not include the recording.
 
 | Request | Function |
 |---|---|
@@ -99,5 +99,7 @@ The web UI of the server (`/bundle.js`) uses these requests. The app uses the fi
 | `DELETE /dvr/files/{id}` | Moves a recording to the trash. The response is the file. |
 | `PUT /dvr/files/{id}/undelete` | Restores a recording from the trash. |
 | `PUT /dvr/files/{id}/permanently_delete` | Deletes a recording permanently. The web UI asks first. |
-| `POST /dvr/jobs/new`, `DELETE /dvr/jobs/{id}` | Schedules or cancels one recording. Not examined in detail. |
+| `POST /dvr/jobs/new` | Schedules one recording. The body is `{"Name", "Time", "Duration", "Channels", "Airing"}`. `Time` and `Duration` include the padding. `Airing` is the airing object of the guide. The response is the new job. |
+| `DELETE /dvr/jobs/{id}` | Deletes a job. For a job of a pass, the app sends `skip` instead. We did not test if the pass makes a deleted job again. |
+| `PUT /dvr/jobs/{id}/skip`, `PUT /dvr/jobs/{id}/unskip` | Skips a job of a pass, or records it again. The response is the job. |
 | `POST /dvr/rules/new`, `DELETE /dvr/rules/{id}` | Makes or deletes a recording rule (pass). Not examined in detail. |

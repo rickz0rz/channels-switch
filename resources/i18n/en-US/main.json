@@ -54,7 +54,22 @@
     "watch_now": "Watch now",
     "watch_channel": "Watch the channel",
     "first_aired": "First aired",
-    "cast": "With"
+    "cast": "With",
+    "record": "Record",
+    "cancel": "Cancel recording",
+    "stop": "Stop recording",
+    "skip": "Skip this airing",
+    "wait": "Wait...",
+    "state_scheduled": "This program is scheduled to record.",
+    "state_pass": "A pass records this program.",
+    "state_skipped": "A pass includes this program, but this airing is skipped.",
+    "state_recording": "Recording now.",
+    "scheduled": "Recording scheduled.",
+    "cancelled": "Recording cancelled.",
+    "skipped": "Airing skipped.",
+    "confirm_stop": "Stop the recording of \"{}\"?",
+    "chip_record": "Record",
+    "chip_skipped": "Skipped"
   },
   "applet_mode": "Applet mode: the network and memory are limited. For best results, hold R and start a game to open the app.",
   "recordings": {

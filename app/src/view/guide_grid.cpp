@@ -261,6 +261,19 @@ void GuideGrid::focusChanged()
     }
 }
 
+void GuideGrid::setJobs(const std::vector<channels::RecordingJob>& jobs)
+{
+    marks.clear();
+    for (const auto& job : jobs) {
+        if (!job.airing) {
+            continue;
+        }
+        for (const auto& channel : job.channels) {
+            marks[channel + "@" + std::to_string(job.airing->time)] = job.skipped;
+        }
+    }
+}
+
 void GuideGrid::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style,
                      brls::FrameContext* ctx)
 {
@@ -381,10 +394,27 @@ void GuideGrid::drawRow(NVGcontext* vg, size_t index, float x, float y, float wi
             nvgFill(vg);
         }
 
+        float textX = left + 12;
+        auto mark = marks.find(airing.channel + "@" + std::to_string(airing.time));
+        if (mark != marks.end() && cellWidth > 40) {
+            nvgBeginPath(vg);
+            nvgCircle(vg, left + 18, y + kRowHeight / 2, 6);
+            if (mark->second) {
+                nvgStrokeColor(vg, style::recording());
+                nvgStrokeWidth(vg, 2);
+                nvgStroke(vg);
+            } else {
+                nvgFillColor(vg, style::recording());
+                nvgFill(vg);
+            }
+            textX = left + 32;
+        }
+
         nvgFontSize(vg, 21);
         nvgFillColor(vg, focused ? style::textOnFocused() : style::text());
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-        style::drawFittedText(vg, left + 12, y + kRowHeight / 2, cellWidth - 20, style::displayTitle(airing));
+        style::drawFittedText(vg, textX, y + kRowHeight / 2, cellWidth - 8 - (textX - left),
+                              style::displayTitle(airing));
     }
 
     nvgRestore(vg);

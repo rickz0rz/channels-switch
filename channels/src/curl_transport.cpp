@@ -29,7 +29,7 @@ CurlTransport::CurlTransport()
 
 HttpResponse CurlTransport::get(const std::string& url) { return send("GET", url); }
 
-HttpResponse CurlTransport::send(const std::string& method, const std::string& url)
+HttpResponse CurlTransport::send(const std::string& method, const std::string& url, const std::string& body)
 {
     CurlHandle curl;
     if (!curl.handle) {
@@ -43,6 +43,13 @@ HttpResponse CurlTransport::send(const std::string& method, const std::string& u
     if (method != "GET") {
         curl_easy_setopt(curl.handle, CURLOPT_CUSTOMREQUEST, method.c_str());
     }
+    struct curl_slist* headers = nullptr;
+    if (!body.empty()) {
+        headers = curl_slist_append(headers, "Content-Type: application/json");
+        curl_easy_setopt(curl.handle, CURLOPT_HTTPHEADER, headers);
+        curl_easy_setopt(curl.handle, CURLOPT_POSTFIELDS, body.c_str());
+        curl_easy_setopt(curl.handle, CURLOPT_POSTFIELDSIZE, (long)body.size());
+    }
     curl_easy_setopt(curl.handle, CURLOPT_WRITEFUNCTION, write_body);
     curl_easy_setopt(curl.handle, CURLOPT_WRITEDATA, &response.body);
     curl_easy_setopt(curl.handle, CURLOPT_ERRORBUFFER, error);
@@ -55,6 +62,7 @@ HttpResponse CurlTransport::send(const std::string& method, const std::string& u
     curl_easy_setopt(curl.handle, CURLOPT_FOLLOWLOCATION, 1L);
 
     CURLcode code = curl_easy_perform(curl.handle);
+    curl_slist_free_all(headers);
     if (code != CURLE_OK) {
         throw TransportError(method + " " + url + " failed: " + (error[0] ? error : curl_easy_strerror(code)));
     }

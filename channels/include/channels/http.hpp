@@ -21,9 +21,9 @@ public:
     // Sends a GET request. Throws TransportError when no response arrives.
     virtual HttpResponse get(const std::string& url) = 0;
 
-    // Sends a request without a body, for example "PUT" or "DELETE". Throws TransportError when no
-    // response arrives.
-    virtual HttpResponse send(const std::string& method, const std::string& url) = 0;
+    // Sends a request, for example "PUT" or "DELETE". A body that is not empty goes as JSON.
+    // Throws TransportError when no response arrives.
+    virtual HttpResponse send(const std::string& method, const std::string& url, const std::string& body = "") = 0;
 };
 
 // The request did not get a response, for example because the connection failed.
@@ -39,7 +39,7 @@ class CurlTransport : public HttpTransport {
 public:
     CurlTransport();
     HttpResponse get(const std::string& url) override;
-    HttpResponse send(const std::string& method, const std::string& url) override;
+    HttpResponse send(const std::string& method, const std::string& url, const std::string& body = "") override;
 
     long connect_timeout_seconds = 10;
     long timeout_seconds = 60;

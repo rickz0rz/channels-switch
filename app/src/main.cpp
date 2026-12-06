@@ -144,6 +144,7 @@ int main(int argc, char* argv[])
     brls::Application::setGlobalQuit(false);
 
     brls::Theme::getLightTheme().addColor("channels-switch/secondary_text", nvgRGB(110, 110, 110));
+    brls::Theme::getLightTheme().addColor("channels-switch/recording", nvgRGB(200, 40, 50));
     channels_switch::style::applyTheme();
 
     brls::Application::registerXMLView("RemoteImage", channels_switch::RemoteImage::create);

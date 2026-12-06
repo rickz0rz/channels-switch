@@ -8,6 +8,7 @@
 
 #include <borealis.hpp>
 #include <functional>
+#include <unordered_map>
 #include <vector>
 
 #include "channels/models.hpp"
@@ -28,6 +29,9 @@ public:
     void setRows(std::vector<GuideRow> rows, int64_t start, int64_t loadedUntil);
     // Adds later airings to the rows, from a guide request that starts at the old end.
     void addAirings(const std::vector<channels::GuideChannel>& more, int64_t loadedUntil);
+    // The recording jobs of the server. An airing with a job gets a red mark. A skipped job
+    // gets a red ring.
+    void setJobs(const std::vector<channels::RecordingJob>& jobs);
 
     const std::vector<GuideRow>& getRows() const { return rows; }
     size_t focusedRowIndex() const { return focusRow; }
@@ -63,6 +67,8 @@ private:
     int64_t windowStart = 0;  // The time at the left edge of the program area.
     int64_t guideStart = 0;   // The earliest time that the grid can show.
     int64_t loadedUntil = 0;
+    // The key is "<channel>@<start time>". The value is true for a skipped job.
+    std::unordered_map<std::string, bool> marks;
 };
 
 // Compares guide numbers such as "4.1" and "4.10" by their numeric parts.

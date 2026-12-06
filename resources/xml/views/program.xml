@@ -59,13 +59,37 @@
             textColor="@theme/channels-switch/secondary_text"
             text="" />
 
-        <brls:Button
-            id="program/watch"
-            width="320"
-            height="56"
-            marginTop="30"
-            style="primary"
+        <brls:Label
+            id="program/record_state"
+            width="auto"
+            height="auto"
+            marginTop="16"
+            fontSize="20"
+            textColor="@theme/channels-switch/recording"
             text="" />
+
+        <brls:Box
+            width="auto"
+            height="auto"
+            axis="row"
+            marginTop="30">
+
+            <brls:Button
+                id="program/watch"
+                width="320"
+                height="56"
+                style="primary"
+                text="" />
+
+            <brls:Button
+                id="program/record"
+                width="280"
+                height="56"
+                marginLeft="20"
+                style="bordered"
+                text="" />
+
+        </brls:Box>
 
     </brls:Box>
 

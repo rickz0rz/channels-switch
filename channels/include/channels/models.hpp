@@ -161,6 +161,21 @@ struct RecordingJob {
     bool failed = false;
     std::string error;
     std::optional<Airing> airing;
+
+    // True when this job records the airing: the same start time, on one of the job channels.
+    // The web UI of the server uses the same test.
+    bool records(const Airing& other) const
+    {
+        if (!airing || airing->time != other.time) {
+            return false;
+        }
+        for (const auto& number : channels) {
+            if (number == other.channel) {
+                return true;
+            }
+        }
+        return airing->channel == other.channel;
+    }
 };
 
 }  // namespace channels

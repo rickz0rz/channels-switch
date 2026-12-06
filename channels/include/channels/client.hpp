@@ -80,6 +80,16 @@ public:
     // Moves a recording to the trash of the server. The web UI of the server can restore it.
     void delete_recording(const std::string& file_id) const;
 
+    // Schedules a recording of one airing of the guide, without padding. The request body has
+    // the airing as the server sends it in the guide, so the client first gets the guide for the
+    // start time of the airing. Returns the new job.
+    RecordingJob schedule_recording(const Airing& airing) const;
+    // Deletes a recording job. When the recording has started, the server stops it.
+    void cancel_recording(const std::string& job_id) const;
+    // Skips a job of a recording rule (pass), or records it again. The pass stays. Returns the
+    // changed job.
+    RecordingJob set_job_skipped(const std::string& job_id, bool skipped) const;
+
     // Stream URIs. These methods send no request.
     // The server tunes a tuner when the player opens a channel URI.
     std::string channel_stream_url(const std::string& channel_number, StreamFormat format = StreamFormat::MpegTs,
@@ -93,7 +103,7 @@ public:
 
 private:
     std::string get(const std::string& path) const;
-    std::string send(const std::string& method, const std::string& path) const;
+    std::string send(const std::string& method, const std::string& path, const std::string& body = "") const;
 
     std::string base_url_;
     std::shared_ptr<HttpTransport> transport_;

@@ -17,6 +17,8 @@ inline NVGcolor programNow() { return nvgRGB(68, 39, 116); }
 inline NVGcolor programLater() { return nvgRGB(44, 30, 72); }
 inline NVGcolor programFocused() { return nvgRGB(222, 208, 250); }
 inline NVGcolor progress() { return nvgRGB(160, 100, 255); }
+// The mark of an airing that the server records.
+inline NVGcolor recording() { return nvgRGB(232, 64, 76); }
 inline NVGcolor text() { return nvgRGB(255, 255, 255); }
 inline NVGcolor textOnFocused() { return nvgRGB(32, 20, 50); }
 inline NVGcolor secondaryText() { return nvgRGB(185, 170, 212); }

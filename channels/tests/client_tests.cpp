@@ -3,6 +3,8 @@
 #include "channels/client.hpp"
 #include "fixtures.hpp"
 
+#include <nlohmann/json.hpp>
+
 using namespace channels;
 
 namespace {
@@ -83,3 +85,63 @@ TEST_CASE_FIXTURE(Fixture, "requests that change a recording use the paths of th
     CHECK(transport->requests[3] == "DELETE http://dvr.test:8089/dvr/files/395");
     CHECK(transport->requests[4] == "PUT http://dvr.test:8089/dvr/files/395/playback_time/0");
 }
+
+TEST_CASE_FIXTURE(Fixture, "schedule_recording sends the airing from the guide of the server")
+{
+    auto guide = client.guide(1796436000, 3600);
+    channels::Airing airing;
+    for (const auto& channel : guide) {
+        if (channel.channel.number == "2.4") airing = channel.airings.at(0);
+    }
+    REQUIRE(airing.title == "The Wild, Wild West");
+    transport->requests.clear();
+
+    client.schedule_recording(airing);
+    REQUIRE(transport->requests.size() == 2);
+    CHECK(transport->requests[0] == "http://dvr.test:8089/devices/ANY/guide?time=1796436000&duration=1");
+    CHECK(transport->requests[1] == "POST http://dvr.test:8089/dvr/jobs/new");
+    auto body = nlohmann::json::parse(transport->bodies.at(0));
+    CHECK(body["Name"] == "The Wild, Wild West");
+    CHECK(body["Time"] == 1796436000);
+    CHECK(body["Duration"] == airing.duration);
+    CHECK(body["Channels"] == nlohmann::json::array({"2.4"}));
+    CHECK(body["Airing"]["Channel"] == "2.4");
+    CHECK(body["Airing"]["Time"] == 1796436000);
+    // The airing keeps the fields that the app does not read.
+    CHECK(body["Airing"].contains("FullSummary"));
+}
+
+TEST_CASE_FIXTURE(Fixture, "schedule_recording fails when the guide does not have the airing")
+{
+    channels::Airing airing;
+    airing.channel = "99.9";
+    airing.time = 1796436000;
+    CHECK_THROWS_AS(client.schedule_recording(airing), std::runtime_error);
+    CHECK(transport->bodies.empty());
+}
+
+TEST_CASE_FIXTURE(Fixture, "jobs are cancelled with DELETE and skipped with PUT")
+{
+    client.cancel_recording("1796525940-5");
+    client.set_job_skipped("1796525940-5", true);
+    client.set_job_skipped("1796525940-5", false);
+    CHECK(transport->requests.at(0) == "DELETE http://dvr.test:8089/dvr/jobs/1796525940-5");
+    CHECK(transport->requests.at(1) == "PUT http://dvr.test:8089/dvr/jobs/1796525940-5/skip");
+    CHECK(transport->requests.at(2) == "PUT http://dvr.test:8089/dvr/jobs/1796525940-5/unskip");
+}
+
+TEST_CASE_FIXTURE(Fixture, "a job records the airing at its start time on each of its channels")
+{
+    auto jobs = client.recording_jobs();
+    REQUIRE(jobs.size() == 1);
+    channels::Airing airing;
+    airing.time = 1796526000;
+    airing.channel = "16.1";
+    CHECK(jobs[0].records(airing));
+    airing.channel = "2.4";
+    CHECK_FALSE(jobs[0].records(airing));
+    airing.channel = "16.1";
+    airing.time = 1796525940;  // The job time includes the padding. The airing time does not.
+    CHECK_FALSE(jobs[0].records(airing));
+}
+

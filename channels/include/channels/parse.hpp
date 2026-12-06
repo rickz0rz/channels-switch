@@ -21,5 +21,11 @@ std::vector<Episode> episodes(std::string_view json);
 Episode episode(std::string_view json);
 std::vector<GuideChannel> guide(std::string_view json);
 std::vector<RecordingJob> recording_jobs(std::string_view json);
+RecordingJob recording_job(std::string_view json);
+
+// The body of POST /dvr/jobs/new for an airing: {Name, Time, Duration, Channels, Airing}. The
+// Airing value is the object from guide_json with the same channel and start time, unchanged.
+// Returns an empty string when guide_json does not have the airing.
+std::string new_job_request(std::string_view guide_json, const Airing& airing);
 
 }  // namespace channels::parse

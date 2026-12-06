@@ -20,6 +20,7 @@ void applyTheme()
     theme.addColor("brls/applet_frame/separator", nvgRGB(70, 55, 100));
     theme.addColor("brls/list/listItem_value_color", channelCellFocused());
     theme.addColor("channels-switch/secondary_text", secondaryText());
+    theme.addColor("channels-switch/recording", recording());
 }
 
 static std::string formatLocal(int64_t unixSeconds, const char* format)
