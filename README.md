@@ -83,9 +83,9 @@ The icon of the Switch menu is a 256x256 JPEG. The build makes it with `scripts/
 
 ## Select the server
 
-At the first start, the app shows the server screen. The screen lists the Channels DVR servers that it finds on the local network with Bonjour. Select a server, or select "Enter an address" and type the address of the server, for example `192.0.2.10` or `dvr.local:9000`. The app adds `http://` and the port 8089 when they are not in the address.
+At the first start, the app shows the server screen. The screen lists the Channels DVR servers that it finds on the local network with Bonjour. Select a server, or select "Enter Address" and type the address of the server, for example `192.0.2.10` or `dvr.local:9000`. The app adds `http://` and the port 8089 when they are not in the address.
 
-The app saves the server only when the server answers. To change the server later, press + in the guide and select "Change server".
+The app saves the server only when the server answers. To change the server later, press + in the guide and select "Change Server".
 
 On macOS, the search needs the Local Network permission. macOS asks for it the first time the app searches. If the app starts from a terminal, macOS asks for the permission of the terminal app. Ryujinx can also search, but only when it starts from Finder or with `open`.
 
@@ -140,12 +140,12 @@ In the details of a program:
 
 | Button | Function |
 |---|---|
-| Watch | Watch the channel of the program. |
+| Watch Live, Watch Channel | Watch the channel of the program. The label is "Watch Live" when the program is on now. |
 | Record | Schedule a recording of this airing. The recording has no padding. |
-| Cancel recording | Delete the scheduled recording. When the recording has started, the button is "Stop recording", and the app asks first. |
-| Skip this airing | For an airing that a pass records: do not record this airing. The pass continues. "Record" undoes the skip. |
-| Add pass | Make a pass for the series: record new episodes, or record all episodes. |
-| Remove pass | Delete the pass of the series. The app asks first. |
+| Cancel Recording | Delete the scheduled recording. When the recording has started, the button is "Stop Recording", and the app asks first. |
+| Skip Recording | For an airing that a pass records: do not record this airing. The pass continues. "Record" undoes the skip. |
+| Create Pass | Make a series pass: record new episodes, or record all episodes. |
+| Remove Pass | Delete the series pass. The server also cancels the scheduled recordings of the pass. The app asks first. |
 
 In the recordings:
 
@@ -158,7 +158,7 @@ The first entry is "Upcoming" when the server has scheduled recordings. It lists
 | X | Play the episode from the start. |
 | L, R | Go up or down one page. |
 | Y | Get the recordings again. |
-| + | Open the Options menu. On an episode: mark it as watched or as not watched, or delete it. On a show: delete its watched episodes. |
+| + | Open the Options menu. On an episode: mark it as watched or unwatched, or move it to the trash. On a show: move its watched episodes to the trash. |
 | B | Go back to the guide. |
 
 In the player:
@@ -171,9 +171,9 @@ In the player:
 | Up, down | Go to the next or the previous channel or episode. |
 | Left, right | Go back 10 seconds or forward 30 seconds. This works only for recordings. |
 
-The progress bar of a recording shows the commercial breaks in yellow. The player skips a break when playback goes into it. To watch a break, seek into it, or set "Skip commercials" to Off in the options.
+The progress bar of a recording shows the commercial breaks in yellow. The player skips a break when playback goes into it. To watch a break, seek into it, or set "Commercial Skip" to Off in the options.
 
-The player saves the watch position of a recording to the server each 10 seconds, and when it closes. When less than 2 minutes remain, it marks the recording as watched. Thus the other Channels apps continue at the same position. "Mark as not watched" also sets the position to the start.
+The player saves the watch position of a recording to the server each 10 seconds, and when it closes. When less than 2 minutes remain, it marks the recording as watched. Thus the other Channels apps continue at the same position. "Mark Unwatched" also sets the position to the start.
 
 Before a delete, the app asks for confirmation. Cancel has the focus. A deleted recording goes to the trash of the server. The web UI of the server can restore it.
 
