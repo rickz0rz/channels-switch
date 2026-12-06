@@ -29,10 +29,16 @@ set(VERSION_MAJOR "0")
 set(VERSION_MINOR "1")
 set(VERSION_ALTER "0")
 set(PROJECT_AUTHOR "rickz0rz")
-# The icon of the Switch menu: a 256x256 JPEG. Until resources/icon.jpg exists, the Borealis demo icon is used.
-set(PROJECT_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/icon.jpg)
-if (NOT EXISTS ${PROJECT_ICON})
-    set(PROJECT_ICON ${BOREALIS_DIR}/resources/img/demo_icon.jpg)
+# The icon of the Switch menu, a 256x256 JPEG. resources/icon.jpg replaces the made icon when it exists.
+# Otherwise scripts/make-icon.sh makes the icon from the Channels DVR logo at build time. If it cannot,
+# it uses the Borealis demo icon.
+set(PROJECT_ICON_FALLBACK ${BOREALIS_DIR}/resources/img/demo_icon.jpg)
+if (EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/resources/icon.jpg)
+    set(PROJECT_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/icon.jpg)
+    set(PROJECT_ICON_MADE OFF)
+else ()
+    set(PROJECT_ICON ${CMAKE_CURRENT_BINARY_DIR}/icon.jpg)
+    set(PROJECT_ICON_MADE ON)
 endif ()
 
 # Borealis and the Channels DVR client.
@@ -103,7 +109,13 @@ add_custom_target(${PROJECT_NAME}.resources ${STAGE_COMMANDS} VERBATIM)
 add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}.resources)
 
 if (PLATFORM_SWITCH)
-    add_custom_target(${PROJECT_NAME}.nro ALL DEPENDS ${PROJECT_NAME}
+    if (PROJECT_ICON_MADE)
+        add_custom_command(OUTPUT ${PROJECT_ICON}
+            COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/scripts/make-icon.sh ${PROJECT_ICON} ${PROJECT_ICON_FALLBACK}
+            DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/scripts/make-icon.sh
+            VERBATIM)
+    endif ()
+    add_custom_target(${PROJECT_NAME}.nro ALL DEPENDS ${PROJECT_NAME} ${PROJECT_ICON}
         COMMAND ${NX_NACPTOOL_EXE} --create "Channels DVR for Nintendo Switch" "${PROJECT_AUTHOR}"
             "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}" ${PROJECT_NAME}.nacp
         COMMAND ${NX_ELF2NRO_EXE} ${PROJECT_NAME}.elf ${PROJECT_NAME}.nro
