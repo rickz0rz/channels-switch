@@ -94,7 +94,7 @@ public:
     // Makes a pass for the series of the airing (Airing::series_id). The server then schedules
     // the airings of the series. new_only limits the pass to new episodes. Returns the rule.
     RecordingRule create_series_pass(const Airing& airing, bool new_only) const;
-    // Deletes a rule. We did not test what the server does with the jobs of the rule.
+    // Deletes a rule. The server also deletes the jobs of the rule that have not started.
     void delete_rule(const std::string& rule_id) const;
 
     // Stream URIs. These methods send no request.

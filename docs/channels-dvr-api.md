@@ -103,5 +103,5 @@ The web UI of the server (`/bundle.js`) uses these requests. The app uses all of
 | `DELETE /dvr/jobs/{id}` | Deletes a job. For a job of a pass, the app sends `skip` instead. We did not test if the pass makes a deleted job again. |
 | `PUT /dvr/jobs/{id}/skip`, `PUT /dvr/jobs/{id}/unskip` | Skips a job of a pass, or records it again. The response is the job. |
 | `GET /dvr/rules` | The recording rules. A pass for a series has `EQ.SeriesID`. `EQ.Tags` is `"New"` for a pass of new episodes only. |
-| `POST /dvr/rules/new` | Makes a rule. For a series pass, the web UI sends `{"Name", "Image", "EQ": {"SeriesID", "Tags": "New"}}`, and also `KeepOnly` and `KeepNum` from its own settings. Without `Tags`, the pass records all episodes. Not tested on a server. |
-| `DELETE /dvr/rules/{id}` | Deletes a rule. The web UI asks first. Not tested on a server. |
+| `POST /dvr/rules/new` | Makes a rule. For a series pass, the web UI sends `{"Name", "Image", "EQ": {"SeriesID", "Tags": "New"}}`, and also `KeepOnly` and `KeepNum` from its own settings. Without `Tags`, the pass records all episodes. Tested: the server made the rule and scheduled the jobs of the series at once. A rule without `PaddingStart` and `PaddingEnd` has no padding. |
+| `DELETE /dvr/rules/{id}` | Deletes a rule. The web UI asks first. Tested: the server also deleted the jobs of the rule that had not started. |
