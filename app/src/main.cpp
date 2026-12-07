@@ -9,9 +9,13 @@
 //   -p <url>  Open the player with this stream at start. For tests.
 
 #include <borealis.hpp>
+#ifndef __SWITCH__
+#include <borealis/views/edit_text_dialog.hpp>
+#endif
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <set>
 #include <string>
 #include <utility>
 #include <unistd.h>
@@ -53,6 +57,49 @@ void set_log_file(const char* path)
 }  // namespace
 
 #ifndef __SWITCH__
+// True when the focus is in the text dialog of Borealis. There, + and - have other functions, and
+// the letter keys type text.
+static bool editingText()
+{
+    for (brls::View* view = brls::Application::getCurrentFocus(); view; view = view->getParent()) {
+        if (dynamic_cast<brls::EditTextDialog*>(view)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// On the desktop, Borealis maps only Enter (A), Escape (B) and the arrow keys. This adds keys for
+// the other buttons of the Switch: = and - for + and -, and X, Y, L and R.
+static void addKeyboardButtons()
+{
+    static std::set<int> held;
+    brls::Application::getPlatform()->getInputManager()->getKeyboardKeyStateChanged()->subscribe(
+        [](brls::KeyState state) {
+            brls::ControllerButton button;
+            switch (state.key) {
+                case brls::BRLS_KBD_KEY_EQUAL:
+                case brls::BRLS_KBD_KEY_KP_ADD: button = brls::BUTTON_START; break;
+                case brls::BRLS_KBD_KEY_MINUS:
+                case brls::BRLS_KBD_KEY_KP_SUBTRACT: button = brls::BUTTON_BACK; break;
+                case brls::BRLS_KBD_KEY_X: button = brls::BUTTON_X; break;
+                case brls::BRLS_KBD_KEY_Y: button = brls::BUTTON_Y; break;
+                case brls::BRLS_KBD_KEY_L: button = brls::BUTTON_LB; break;
+                case brls::BRLS_KBD_KEY_R: button = brls::BUTTON_RB; break;
+                default: return;
+            }
+            if (!state.pressed) {
+                held.erase(state.key);
+                return;
+            }
+            // GLFW repeats a held key. Send one press for each press of the key.
+            if (!held.insert(state.key).second || state.mods != 0 || editingText()) {
+                return;
+            }
+            brls::Application::onControllerButtonPressed(button, false);
+        });
+}
+
 // Presses buttons from the CHANNELS_SWITCH_TEST_INPUT environment variable, for tests on the desktop.
 // The value is a list such as "down,down,right,a,wait,x". The first button comes after 5 seconds,
 // then one each half second. "wait" adds one second.
@@ -162,6 +209,7 @@ int main(int argc, char* argv[])
 
 #ifndef __SWITCH__
     scheduleTestInput();
+    addKeyboardButtons();
 #endif
 
     while (brls::Application::mainLoop()) {

@@ -122,6 +122,19 @@ Other arguments:
 
 ## Controls
 
+On macOS, use these keys for the buttons of the Switch. A game controller also works.
+
+| Button | Key |
+|---|---|
+| A | Enter |
+| B | Escape |
+| + | = (or + on the keypad) |
+| − | - (or - on the keypad) |
+| X, Y, L, R | X, Y, L, R |
+| D-pad | Arrow keys |
+
+The keys for +, −, X, Y, L and R do not operate in the text dialog, for example when you enter a server address.
+
 In the guide:
 
 | Button | Function |
