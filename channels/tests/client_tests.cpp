@@ -1,6 +1,7 @@
 #include <doctest/doctest.h>
 
 #include "channels/client.hpp"
+#include "channels/parse.hpp"
 #include "fixtures.hpp"
 
 #include <nlohmann/json.hpp>
@@ -143,6 +144,17 @@ TEST_CASE_FIXTURE(Fixture, "a job records the airing at its start time on each o
     airing.channel = "16.1";
     airing.time = 1796525940;  // The job time includes the padding. The airing time does not.
     CHECK_FALSE(jobs[0].records(airing));
+}
+
+TEST_CASE_FIXTURE(Fixture, "toggle favorite sends the source and the channel number")
+{
+    client.toggle_favorite("1234ABCD", "2.4");
+    REQUIRE(transport->requests.size() == 1);
+    CHECK(transport->requests[0] == "PUT http://dvr.test:8089/devices/1234ABCD/channels/2.4/toggle_favorite");
+    CHECK(parse::channel_favorite(R"({"GuideNumber":"2.4","Favorite":true})"));
+    CHECK(parse::channel_favorite(R"({"GuideNumber":"2.4","Favorite":1})"));
+    CHECK_FALSE(parse::channel_favorite(R"({"GuideNumber":"2.4","Favorite":0})"));
+    CHECK_FALSE(parse::channel_favorite(R"({"GuideNumber":"2.4"})"));
 }
 
 TEST_CASE_FIXTURE(Fixture, "channel collections read the channel IDs in order")

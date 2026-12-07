@@ -16,9 +16,11 @@ public:
     static brls::View* create() { return new GuideView(); }
 
 private:
-    // The Options menu (+): get the guide again, change the server or the theme, show the About
-    // screen, or exit.
+    // The Options menu (+): add the focused channel to the favorites or remove it, get the guide
+    // again, change the server or the theme, show the About screen, or exit.
     void showOptions();
+    // Changes the favorite value of the channel on the server, then shows the new value.
+    void toggleFavorite(const channels::GuideChannelInfo& channel);
     // The Filter menu (Y): the channel filters and the channel collections of the server.
     void showFilters();
     // Shows the rows of allRows that the saved filter selects. With resetFocus, the focus goes to

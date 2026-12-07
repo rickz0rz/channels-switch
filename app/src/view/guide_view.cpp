@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <ctime>
+#include <functional>
 #include <unordered_map>
 
 #include "channels/guide_filter.hpp"
@@ -174,21 +175,31 @@ void GuideView::showOptions()
         server += ": " + (config.server_name.empty() ? config.server_url : config.server_name);
     }
     std::string theme = "main/theme/title"_i18n + ": " + style::themeLabel(style::themeFromName(config.theme));
-    std::vector<std::string> items = {"main/guide/refresh"_i18n, server, theme, "main/guide/about"_i18n,
-                                      "main/guide/exit"_i18n};
-    // The guide is the first screen, so it exists while the menu is open.
-    auto* dropdown = new brls::Dropdown("main/guide/options"_i18n, items, [this](int selected) {
-        // Open the next screen after this menu closes.
-        if (selected == 0) {
-            this->load();
-        } else if (selected == 1) {
-            brls::sync([]() { style::pushScreen(new ServerActivity(false)); });
-        } else if (selected == 2) {
-            brls::sync([]() { showThemes(); });
-        } else if (selected == 3) {
-            brls::sync([]() { style::pushScreen(new AboutActivity()); });
-        } else if (selected == 4) {
-            brls::Application::quit();
+    std::vector<std::string> items;
+    std::vector<std::function<void()>> actions;
+    // The guide is the first screen, so it exists while the menu is open. A new screen opens after
+    // this menu closes.
+    const auto& rows = grid->getRows();
+    if (!rows.empty() && !rows[grid->focusedRowIndex()].channel.device_id.empty()) {
+        channels::GuideChannelInfo channel = rows[grid->focusedRowIndex()].channel;
+        std::string name = channel.number + " " + channel.name;
+        items.push_back(brls::getStr(channel.favorite ? "main/guide/remove_favorite" : "main/guide/add_favorite", name));
+        actions.push_back([this, channel]() { toggleFavorite(channel); });
+    }
+    items.push_back("main/guide/refresh"_i18n);
+    actions.push_back([this]() { this->load(); });
+    items.push_back(server);
+    actions.push_back([]() { brls::sync([]() { style::pushScreen(new ServerActivity(false)); }); });
+    items.push_back(theme);
+    actions.push_back([]() { brls::sync([]() { showThemes(); }); });
+    items.push_back("main/guide/about"_i18n);
+    actions.push_back([]() { brls::sync([]() { style::pushScreen(new AboutActivity()); }); });
+    items.push_back("main/guide/exit"_i18n);
+    actions.push_back([]() { brls::Application::quit(); });
+
+    auto* dropdown = new brls::Dropdown("main/guide/options"_i18n, items, [actions](int selected) {
+        if (selected >= 0 && selected < (int)actions.size()) {
+            actions[selected]();
         }
     });
     brls::Application::pushActivity(new brls::Activity(dropdown));
@@ -310,6 +321,43 @@ void GuideView::applyFilter(bool resetFocus)
         }
     }
     updateHeader();
+}
+
+void GuideView::toggleFavorite(const channels::GuideChannelInfo& channel)
+{
+    auto client = channels_switch::client();
+    if (!client) {
+        return;
+    }
+    std::string name = channel.number + " " + channel.name;
+    ASYNC_RETAIN
+    brls::async([ASYNC_TOKEN, client, channel, name]() {
+        bool favorite = false;
+        std::string error;
+        try {
+            favorite = client->toggle_favorite(channel.device_id, channel.number);
+        } catch (const std::exception& e) {
+            error = e.what();
+        }
+        brls::sync([ASYNC_TOKEN, channel, name, favorite, error]() {
+            ASYNC_RELEASE
+            if (!error.empty()) {
+                brls::Logger::error("Cannot change the favorite of {}: {}", name, error);
+                brls::Application::notify("main/guide/favorite_error"_i18n);
+                return;
+            }
+            brls::Logger::info("Favorite of {}: {}", name, favorite);
+            for (auto& row : this->allRows) {
+                if (row.channel.device_id == channel.device_id && row.channel.number == channel.number) {
+                    row.channel.favorite = favorite;
+                }
+            }
+            // On the Favorite Channels filter, a channel that is not a favorite goes away.
+            this->applyFilter(false);
+            brls::Application::notify(
+                brls::getStr(favorite ? "main/guide/favorite_added" : "main/guide/favorite_removed", name));
+        });
+    });
 }
 
 void GuideView::showMessage(const std::string& text)

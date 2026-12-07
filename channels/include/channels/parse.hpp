@@ -25,6 +25,8 @@ RecordingJob recording_job(std::string_view json);
 std::vector<RecordingRule> recording_rules(std::string_view json);
 RecordingRule recording_rule(std::string_view json);
 std::vector<ChannelCollection> channel_collections(std::string_view json);
+// The Favorite value of a channel of a source, as PUT .../toggle_favorite returns it.
+bool channel_favorite(std::string_view json);
 
 // The body of POST /dvr/rules/new for a pass of the series of an airing, as the web UI sends it.
 std::string new_pass_request(const Airing& airing, bool new_only);

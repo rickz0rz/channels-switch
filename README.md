@@ -146,7 +146,7 @@ In the guide:
 | L, R | Go up or down one page. |
 | Y | Open the Filter menu. |
 | − | Open the recordings. |
-| + | Open the Options menu: get the guide again, change the server, select the theme, show the About screen, or exit. |
+| + | Open the Options menu: add the channel of the focused row to the favorites or remove it, get the guide again, change the server, select the theme, show the About screen, or exit. |
 | B | Exit the app. The app asks first. |
 
 A red dot in the guide shows a program that the server records. A red ring shows an airing that a pass skips.
@@ -157,8 +157,8 @@ The Filter menu (Y) selects the channels that the guide shows. The name of the f
 |---|---|
 | All Channels | All channels that are not hidden. |
 | HD Channels, SD Channels | The channels that the server marks as HD, or the other channels. |
-| Favorite Channels | The channels that the server marks as favorites. |
-| Movies, Sports, News, Kids, Drama | The channels that show a program of the category now. The app selects the channels when the filter changes and when it gets the guide. |
+| Favorite Channels | The channels that the server marks as favorites. To add or remove a favorite, use the Options menu (+). The other Channels apps use the same favorites. |
+| Movies, Sports, News, Kids, Drama | The channels that show a program of the category now. The rules are the same as in the guide of the web UI of the server. Drama also uses the genres of the program. The app selects the channels when the filter changes and when it gets the guide. |
 | A channel collection | The channels of the collection, in the order of the collection. The menu shows the channel collections of the server after the other filters. |
 
 In the settings file, `guide_filter` is `all`, `hd`, `sd`, `favorites`, `movies`, `sports`, `news`, `kids`, `drama`, or `collection:<slug>` for a channel collection.

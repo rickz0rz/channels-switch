@@ -103,6 +103,7 @@ The web UI of the server (`/bundle.js`) uses these requests. The app uses all of
 | `POST /dvr/jobs/new` | Schedules one recording. The body is `{"Name", "Time", "Duration", "Channels", "Airing"}`. `Time` and `Duration` include the padding. `Airing` is the airing object of the guide. The response is the new job. |
 | `DELETE /dvr/jobs/{id}` | Deletes a job. For a job of a pass, the app sends `skip` instead. We did not test if the pass makes a deleted job again. |
 | `PUT /dvr/jobs/{id}/skip`, `PUT /dvr/jobs/{id}/unskip` | Skips a job of a pass, or records it again. The response is the job. |
+| `PUT /devices/{DeviceID}/channels/{GuideNumber}/toggle_favorite` | Makes a channel of one source a favorite, or makes it not a favorite. The response is the channel of the source, with `Favorite` as the number 1 or 0. The guide has `Favorite` as `true` or `false`. We tested it on one channel. |
 | `GET /dvr/rules` | The recording rules. A pass for a series has `EQ.SeriesID`. `EQ.Tags` is `"New"` for a pass of new episodes only. |
 | `POST /dvr/rules/new` | Makes a rule. For a series pass, the web UI sends `{"Name", "Image", "EQ": {"SeriesID", "Tags": "New"}}`, and also `KeepOnly` and `KeepNum` from its own settings. Without `Tags`, the pass records all episodes. Tested: the server made the rule and scheduled the jobs of the series at once. A rule without `PaddingStart` and `PaddingEnd` has no padding. |
 | `DELETE /dvr/rules/{id}` | Deletes a rule. The web UI asks first. Tested: the server also deleted the jobs of the rule that had not started. |

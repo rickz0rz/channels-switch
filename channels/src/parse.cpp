@@ -161,6 +161,7 @@ GuideChannel read_guide_channel(const json& j)
     if (it != j.end() && it->is_object()) {
         const auto& c = *it;
         g.channel.id = get<std::string>(c, "ChannelID");
+        g.channel.device_id = get<std::string>(c, "DeviceID");
         g.channel.number = get<std::string>(c, "Number");
         g.channel.name = get<std::string>(c, "Name");
         g.channel.call_sign = get<std::string>(c, "CallSign");
@@ -295,6 +296,20 @@ ChannelCollection read_collection(const json& j)
 }
 
 }  // namespace
+
+bool channel_favorite(std::string_view text)
+{
+    auto j = json::parse(text);
+    if (!j.is_object()) {
+        return false;
+    }
+    // The channels of a source have the number 1 or 0, not true or false.
+    auto value = j.find("Favorite");
+    if (value == j.end()) return false;
+    if (value->is_boolean()) return value->get<bool>();
+    if (value->is_number()) return value->get<double>() != 0;
+    return false;
+}
 
 std::vector<ChannelCollection> channel_collections(std::string_view text)
 {

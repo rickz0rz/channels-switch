@@ -97,6 +97,10 @@ public:
     // Deletes a rule. The server also deletes the jobs of the rule that have not started.
     void delete_rule(const std::string& rule_id) const;
 
+    // Makes a channel a favorite, or makes it not a favorite. The server changes the value of
+    // the channel of one source: use GuideChannelInfo::device_id and number. Returns the new value.
+    bool toggle_favorite(const std::string& device_id, const std::string& number) const;
+
     // The channel collections that people made in the web UI of the server.
     std::vector<ChannelCollection> channel_collections() const;
 

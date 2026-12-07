@@ -1,8 +1,7 @@
 // The channel filters of the guide.
 //
 // HD, SD and Favorites use fields of the channel. The categories (Movies, Sports, News, Kids and
-// Drama) use the airing that is on now: the official apps also show the channels that "play
-// something in this category" now. Channel collections use channel_collections() of the client.
+// Drama) use the airing that is on now, as the guide filters of the web UI of the server do. Channel collections use channel_collections() of the client.
 
 #pragma once
 

@@ -133,7 +133,8 @@ struct Airing {
 };
 
 struct GuideChannelInfo {
-    std::string id;  // ChannelID. Channel collections use it.
+    std::string id;         // ChannelID. Channel collections use it.
+    std::string device_id;  // DeviceID: the source of the channel, for example a tuner or an M3U source.
     std::string number;
     std::string name;
     std::string call_sign;

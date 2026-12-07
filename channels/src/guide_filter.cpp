@@ -13,6 +13,17 @@ bool has(const std::vector<std::string>& values, const char* value)
     return std::find(values.begin(), values.end(), value) != values.end();
 }
 
+// True when a value starts with the prefix, for example "Sports non-event" with "Sports".
+bool starts_with_any(const std::vector<std::string>& values, const char* prefix)
+{
+    for (const auto& value : values) {
+        if (value.rfind(prefix, 0) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // True when a value contains the word, with no difference between upper and lower case.
 // "Crime drama" contains "drama".
 bool contains_word(const std::vector<std::string>& values, const std::string& word)
@@ -44,12 +55,14 @@ bool is_category(GuideFilter filter)
 bool airing_in_category(const Airing& airing, GuideFilter filter)
 {
     switch (filter) {
-        case GuideFilter::Movies: return has(airing.categories, "Movie") || !airing.movie_id.empty();
-        // The web UI of the server uses the same two categories for sports.
-        case GuideFilter::Sports: return has(airing.categories, "Sports event") || has(airing.categories, "Sports");
-        case GuideFilter::News: return contains_word(airing.genres, "news");
-        case GuideFilter::Kids: return has(airing.genres, "Children") || has(airing.tags, "Children");
-        case GuideFilter::Drama: return contains_word(airing.genres, "drama");
+        // The rules are the same as in the guide filters of the web UI of the server, except Drama.
+        case GuideFilter::Movies: return has(airing.categories, "Movie");
+        case GuideFilter::Sports: return starts_with_any(airing.categories, "Sports");
+        case GuideFilter::News: return has(airing.genres, "News");
+        case GuideFilter::Kids: return has(airing.genres, "Children");
+        // The web UI uses only the category "Drama". Guide data often has drama only as a genre,
+        // for example "Drama" or "Crime drama", so the genres also count.
+        case GuideFilter::Drama: return has(airing.categories, "Drama") || contains_word(airing.genres, "drama");
         default: return true;
     }
 }

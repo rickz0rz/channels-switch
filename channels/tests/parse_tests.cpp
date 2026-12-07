@@ -75,6 +75,7 @@ TEST_CASE("guide reads PascalCase channels and airings")
     CHECK(west.channel.number == "2.4");
     CHECK(west.channel.name == "WEST");
     CHECK(west.channel.id == "2.4");
+    CHECK(west.channel.device_id == "1234ABCD");
     CHECK_FALSE(west.channel.hidden);
     CHECK_FALSE(west.channel.favorite);
     CHECK(guide[1].channel.favorite);

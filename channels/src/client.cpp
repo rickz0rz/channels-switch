@@ -169,6 +169,12 @@ RecordingRule Client::create_series_pass(const Airing& airing, bool new_only) co
 
 void Client::delete_rule(const std::string& rule_id) const { send("DELETE", "/dvr/rules/" + escape(rule_id)); }
 
+bool Client::toggle_favorite(const std::string& device_id, const std::string& number) const
+{
+    return parse::channel_favorite(
+        send("PUT", "/devices/" + escape(device_id) + "/channels/" + escape(number) + "/toggle_favorite"));
+}
+
 std::vector<ChannelCollection> Client::channel_collections() const
 {
     return parse::channel_collections(get("/dvr/collections/channels"));

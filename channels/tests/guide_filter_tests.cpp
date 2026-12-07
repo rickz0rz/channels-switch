@@ -31,17 +31,17 @@ TEST_CASE("categories match the airing")
     CHECK(airing_in_category(movie, GuideFilter::Movies));
     CHECK_FALSE(airing_in_category(western, GuideFilter::Movies));
     CHECK(airing_in_category(game, GuideFilter::Sports));
-    CHECK_FALSE(airing_in_category(talk, GuideFilter::Sports));
+    // As in the web UI, each category that starts with "Sports" counts.
+    CHECK(airing_in_category(talk, GuideFilter::Sports));
+    CHECK_FALSE(airing_in_category(western, GuideFilter::Sports));
     CHECK(airing_in_category(western, GuideFilter::Drama));
     CHECK(airing_in_category(crime, GuideFilter::Drama));
     CHECK_FALSE(airing_in_category(movie, GuideFilter::Drama));
     CHECK(airing_in_category(news, GuideFilter::News));
+    CHECK_FALSE(airing_in_category(airing({"Series"}, {"Newsmagazine"}), GuideFilter::News));
+    CHECK(airing_in_category(airing({"Drama"}, {}), GuideFilter::Drama));
     CHECK(airing_in_category(cartoon, GuideFilter::Kids));
     CHECK_FALSE(airing_in_category(news, GuideFilter::Kids));
-
-    Airing withMovieId;
-    withMovieId.movie_id = "123";
-    CHECK(airing_in_category(withMovieId, GuideFilter::Movies));
 }
 
 TEST_CASE("filters use the channel or the airing on now")

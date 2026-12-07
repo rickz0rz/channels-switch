@@ -48,7 +48,12 @@
     "options": "Options",
     "change_server": "Change Server",
     "exit": "Exit",
-    "about": "About"
+    "about": "About",
+    "add_favorite": "Add to Favorites: {}",
+    "remove_favorite": "Remove from Favorites: {}",
+    "favorite_added": "Added {} to Favorites.",
+    "favorite_removed": "Removed {} from Favorites.",
+    "favorite_error": "Couldn't change Favorites on Channels DVR Server."
   },
   "filter": {
     "title": "Filter",
