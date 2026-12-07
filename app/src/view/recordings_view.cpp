@@ -466,9 +466,7 @@ void RecordingsView::setWatched(const std::string& fileId, bool watched)
 
 brls::View* RecordingsActivity::createContentView()
 {
-    auto* frame = new brls::AppletFrame(new RecordingsView());
-    frame->setHeaderVisibility(brls::Visibility::GONE);
-    return frame;
+    return style::screenFrame(new RecordingsView());
 }
 
 }  // namespace channels_switch

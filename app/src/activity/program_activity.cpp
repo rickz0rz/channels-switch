@@ -346,9 +346,7 @@ ProgramActivity::ProgramActivity(channels::GuideChannelInfo channel, channels::A
 
 brls::View* ProgramActivity::createContentView()
 {
-    auto* frame = new brls::AppletFrame(new ProgramView(channel, airing, job, onWatch, onJobsChanged));
-    frame->setHeaderVisibility(brls::Visibility::GONE);
-    return frame;
+    return style::screenFrame(new ProgramView(channel, airing, job, onWatch, onJobsChanged));
 }
 
 }  // namespace channels_switch

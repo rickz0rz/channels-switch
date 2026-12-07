@@ -49,9 +49,7 @@ brls::View* AboutActivity::createContentView()
 
     addLabel(box, "main/about/libraries"_i18n, 18, style::secondaryText(), 40);
 
-    auto* frame = new brls::AppletFrame(box);
-    frame->setHeaderVisibility(brls::Visibility::GONE);
-    return frame;
+    return style::screenFrame(box);
 }
 
 }  // namespace channels_switch

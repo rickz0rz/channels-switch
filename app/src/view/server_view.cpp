@@ -198,8 +198,7 @@ void ServerView::connect(const std::string& url, const std::string& name)
 
 brls::View* ServerActivity::createContentView()
 {
-    auto* frame = new brls::AppletFrame(new ServerView(firstRun));
-    frame->setHeaderVisibility(brls::Visibility::GONE);
+    auto* frame = style::screenFrame(new ServerView(firstRun));
     if (firstRun) {
         // Replace the Back action of the frame: without a server, there is no screen to go back to.
         frame->registerAction("", brls::BUTTON_B, [](brls::View*) { return true; }, true);

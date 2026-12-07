@@ -83,6 +83,11 @@ std::string displayTitle(const channels::Airing& airing);
 // For other counts, the key is unchanged. Give the result to brls::getStr with the count.
 inline std::string countKey(const std::string& key, size_t count) { return count == 1 ? key + "_one" : key; }
 
+// Makes the frame of a full screen: no header, and the background of the theme. Borealis draws the
+// screen below while a new screen fades in. Without a background, the text of the new screen shows
+// on top of the old screen until the fade ends.
+brls::AppletFrame* screenFrame(brls::View* content);
+
 // Adds a small rounded label ("chip") with the text to the box.
 void addChip(brls::Box* box, const std::string& text, NVGcolor background, NVGcolor textColor);
 

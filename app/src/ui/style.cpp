@@ -186,6 +186,14 @@ void drawFittedText(NVGcontext* vg, float x, float y, float maxWidth, const std:
     nvgText(vg, x, y, shown.c_str(), nullptr);
 }
 
+brls::AppletFrame* screenFrame(brls::View* content)
+{
+    auto* frame = new brls::AppletFrame(content);
+    frame->setHeaderVisibility(brls::Visibility::GONE);
+    frame->setBackgroundColor(background());
+    return frame;
+}
+
 void addChip(brls::Box* box, const std::string& text, NVGcolor background, NVGcolor textColor)
 {
     auto* chip = new brls::Box(brls::Axis::ROW);
