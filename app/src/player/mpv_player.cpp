@@ -8,6 +8,8 @@
 #include <cstring>
 #include <string>
 
+#include "log_timing.hpp"
+
 namespace channels_switch {
 namespace {
 
@@ -91,6 +93,7 @@ void MpvPlayer::init()
     // mpv needs the C locale for numbers.
     std::setlocale(LC_NUMERIC, "C");
 
+    brls::Time initStartUs = brls::getCPUTimeUsec();
     mpv = mpv_create();
     if (!mpv) {
         brls::fatal("mpv_create failed");
@@ -153,7 +156,8 @@ void MpvPlayer::init()
 
     char* version = mpv_get_property_string(mpv, "mpv-version");
     char* ffmpeg = mpv_get_property_string(mpv, "ffmpeg-version");
-    brls::Logger::info("mpv: {} (FFmpeg {})", version ? version : "?", ffmpeg ? ffmpeg : "?");
+    brls::Logger::info("mpv: {} (FFmpeg {}), started in {} ms", version ? version : "?", ffmpeg ? ffmpeg : "?",
+                       (brls::getCPUTimeUsec() - initStartUs) / 1000);
     mpv_free(version);
     mpv_free(ffmpeg);
 }
@@ -225,6 +229,16 @@ void MpvPlayer::processEvents()
             event.fire(PlayerEvent::FileLoaded);
             break;
 
+        case MPV_EVENT_PLAYBACK_RESTART:
+            // The first restart after a load is the first frame. Later restarts come from seeks.
+            if (waitingFirstFrame_) {
+                waitingFirstFrame_ = false;
+                brls::Logger::info("mpv: first frame, {} ms after the load. Log writes since the load: {} lines, {} ms",
+                                   (brls::getCPUTimeUsec() - loadStartUs_) / 1000, log_timing::lines - loadLogLines_,
+                                   (log_timing::writeUs - loadLogWriteUs_) / 1000);
+            }
+            break;
+
         case MPV_EVENT_END_FILE: {
             auto* end = static_cast<mpv_event_end_file*>(e->data);
             buffering_ = false;
@@ -265,6 +279,9 @@ void MpvPlayer::load(const std::string& url, double startSeconds)
     brls::Logger::info("mpv: load {} at {:.0f} s", url, startSeconds);
     loading_ = true;
     loadStartUs_ = brls::getCPUTimeUsec();
+    waitingFirstFrame_ = true;
+    loadLogLines_ = log_timing::lines;
+    loadLogWriteUs_ = log_timing::writeUs;
     nextLoadReportUs_ = loadStartUs_ + 5 * 1000 * 1000;
     position_ = 0;
     duration_ = 0;

@@ -104,6 +104,10 @@ private:
     // The state of the current load, for the log.
     bool loading_ = false;
     brls::Time loadStartUs_ = 0;
+    // True from a load until the first video frame shows. The log then shows the start time.
+    bool waitingFirstFrame_ = false;
+    uint64_t loadLogLines_ = 0;
+    uint64_t loadLogWriteUs_ = 0;
     brls::Time nextLoadReportUs_ = 0;
 
     brls::Event<PlayerEvent> event;

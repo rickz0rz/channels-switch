@@ -23,6 +23,7 @@
 #include "activity/main_activity.hpp"
 #include "activity/player_activity.hpp"
 #include "app_config.hpp"
+#include "log_timing.hpp"
 #include "ui/image_cache.hpp"
 #include "ui/style.hpp"
 #include "view/guide_grid.hpp"
@@ -34,9 +35,12 @@ using namespace brls::literals;
 
 namespace {
 
+constexpr brls::Time kLogSyncIntervalUs = 1000 * 1000;
+
 // Sends the log to a file. The Borealis logger does not flush, so a flush follows each line.
-// fsync also tells the Switch file system (and Ryujinx) to write the data. Without it, the newest
-// lines stay in a buffer and do not appear in the file.
+// Ryujinx keeps the written data in a buffer until the app calls fsync. On the Switch, an fsync
+// takes about 3 ms, and the mpv messages are written on the UI thread. Thus the app calls fsync
+// for each warning and error, and for other lines at most one time each second.
 void set_log_file(const char* path)
 {
     // Keep the log of the previous run as <path>.1, so a failure is not lost when the app starts again.
@@ -48,10 +52,20 @@ void set_log_file(const char* path)
         return;
     }
     brls::Logger::setLogOutput(log);
-    brls::Logger::getLogEvent()->subscribe([log](auto, auto, const auto&) {
+    // The logger sends the event while it holds its lock, so only one thread uses lastSyncUs at a time.
+    brls::Logger::getLogEvent()->subscribe([log, lastSyncUs = brls::Time(0)](auto, brls::LogLevel level,
+                                                                             const auto&) mutable {
+        brls::Time start = brls::getCPUTimeUsec();
         std::fflush(log);
-        fsync(fileno(log));
+        if (level <= brls::LogLevel::LOG_WARNING || start - lastSyncUs >= kLogSyncIntervalUs) {
+            fsync(fileno(log));
+            lastSyncUs = start;
+        }
+        channels_switch::log_timing::writeUs += brls::getCPUTimeUsec() - start;
+        channels_switch::log_timing::lines++;
     });
+    // Write the last lines when the app exits.
+    brls::Application::getExitEvent()->subscribe([log]() { fsync(fileno(log)); });
 }
 
 }  // namespace
