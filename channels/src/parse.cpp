@@ -160,6 +160,7 @@ GuideChannel read_guide_channel(const json& j)
     auto it = j.find("Channel");
     if (it != j.end() && it->is_object()) {
         const auto& c = *it;
+        g.channel.id = get<std::string>(c, "ChannelID");
         g.channel.number = get<std::string>(c, "Number");
         g.channel.name = get<std::string>(c, "Name");
         g.channel.call_sign = get<std::string>(c, "CallSign");
@@ -167,6 +168,7 @@ GuideChannel read_guide_channel(const json& j)
         g.channel.station = get<std::string>(c, "Station");
         g.channel.hd = get<bool>(c, "HD");
         g.channel.hidden = get<bool>(c, "Hidden");
+        g.channel.favorite = get<bool>(c, "Favorite");
     }
     auto airings = j.find("Airings");
     if (airings != j.end() && airings->is_array()) {
@@ -276,7 +278,28 @@ RecordingRule read_rule(const json& j)
     return r;
 }
 
+ChannelCollection read_collection(const json& j)
+{
+    ChannelCollection c;
+    c.slug = get<std::string>(j, "slug");
+    c.name = get<std::string>(j, "name");
+    auto items = j.find("items");
+    if (items != j.end() && items->is_array()) {
+        for (const auto& item : *items) {
+            if (item.is_string()) {
+                c.channel_ids.push_back(item.get<std::string>());
+            }
+        }
+    }
+    return c;
+}
+
 }  // namespace
+
+std::vector<ChannelCollection> channel_collections(std::string_view text)
+{
+    return read_array<ChannelCollection>(text, read_collection);
+}
 
 std::vector<RecordingRule> recording_rules(std::string_view text) { return read_array<RecordingRule>(text, read_rule); }
 

@@ -82,6 +82,7 @@ The client does not use these endpoints yet.
 | `GET /dvr/groups`, `GET /dvr/groups/{id}` | Show groups, with fan art and TMDB data |
 | `GET /dvr/groups/{id}/files` | The files of a group |
 | `GET /dvr/rules` | Recording rules (passes) |
+| `GET /dvr/collections/channels` | Channel collections: a list of `{slug, name, items}`. `items` has the `ChannelID` values of the guide channels, in the order of the collection. Empty on our server. The format comes from the web UI. |
 | `GET /dvr/programs` | Programs that have a recording, by program identifier |
 | `GET /dvr/lineups` | Guide lineup of each source |
 | `GET /dvr/guide/stations` | Station data for the guide |

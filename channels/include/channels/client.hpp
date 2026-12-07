@@ -97,6 +97,9 @@ public:
     // Deletes a rule. The server also deletes the jobs of the rule that have not started.
     void delete_rule(const std::string& rule_id) const;
 
+    // The channel collections that people made in the web UI of the server.
+    std::vector<ChannelCollection> channel_collections() const;
+
     // Stream URIs. These methods send no request.
     // The server tunes a tuner when the player opens a channel URI.
     std::string channel_stream_url(const std::string& channel_number, StreamFormat format = StreamFormat::MpegTs,

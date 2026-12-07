@@ -52,6 +52,7 @@ public:
             {"/devices/ANY/guide/now", "guide-now.json"},
             {"/dvr/jobs", "jobs.json"},
             {"/dvr/rules", "rules.json"},
+            {"/dvr/collections/channels", "collections.json"},
         };
 
         auto route = routes.find(path);

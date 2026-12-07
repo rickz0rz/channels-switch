@@ -101,11 +101,12 @@ The app saves the server in a JSON file:
   "server_url": "http://192.0.2.10:8089",
   "server_name": "Living Room",
   "theme": "purple",
+  "guide_filter": "hd",
   "log_file": "sdmc:/config/channels-switch/channels-switch.log"
 }
 ```
 
-The app writes `server_url`, `server_name` and `theme`. When it writes them, it keeps the other values. The other values are optional.
+The app writes `server_url`, `server_name`, `theme` and `guide_filter`. When it writes them, it keeps the other values. The other values are optional.
 
 The theme is `purple` (the default), `dark`, `light` or `system`. With `system`, the app uses the dark or the light theme of the Switch or of macOS, as the setting is when the app starts. To change the theme in the app, press + in the guide and select "Theme". The player always has dark panels, because they show on the video.
 
@@ -143,12 +144,24 @@ In the guide:
 | A | On a channel: watch it. On a program: show its details. |
 | X | Watch the channel of the focused row. |
 | L, R | Go up or down one page. |
-| Y | Get the guide again. |
+| Y | Open the Filter menu. |
 | − | Open the recordings. |
-| + | Open the Options menu: change the server, select the theme, show the About screen, or exit. |
+| + | Open the Options menu: get the guide again, change the server, select the theme, show the About screen, or exit. |
 | B | Exit the app. The app asks first. |
 
 A red dot in the guide shows a program that the server records. A red ring shows an airing that a pass skips.
+
+The Filter menu (Y) selects the channels that the guide shows. The name of the filter is above the channel column. The app keeps the filter when it closes.
+
+| Filter | Channels |
+|---|---|
+| All Channels | All channels that are not hidden. |
+| HD Channels, SD Channels | The channels that the server marks as HD, or the other channels. |
+| Favorite Channels | The channels that the server marks as favorites. |
+| Movies, Sports, News, Kids, Drama | The channels that show a program of the category now. The app selects the channels when the filter changes and when it gets the guide. |
+| A channel collection | The channels of the collection, in the order of the collection. The menu shows the channel collections of the server after the other filters. |
+
+In the settings file, `guide_filter` is `all`, `hd`, `sd`, `favorites`, `movies`, `sports`, `news`, `kids`, `drama`, or `collection:<slug>` for a channel collection.
 
 In the details of a program:
 

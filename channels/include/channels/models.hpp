@@ -133,6 +133,7 @@ struct Airing {
 };
 
 struct GuideChannelInfo {
+    std::string id;  // ChannelID. Channel collections use it.
     std::string number;
     std::string name;
     std::string call_sign;
@@ -140,6 +141,7 @@ struct GuideChannelInfo {
     std::string station;
     bool hd = false;
     bool hidden = false;
+    bool favorite = false;
 };
 
 // GET /devices/ANY/guide: one channel and its airings.
@@ -187,6 +189,14 @@ struct RecordingRule {
     bool new_only = false;  // EQ.Tags is "New": the rule records only new episodes.
     bool paused = false;
     int num_jobs = 0;
+};
+
+// GET /dvr/collections/channels: a channel collection, a list of channels that a person made in
+// the web UI of the server.
+struct ChannelCollection {
+    std::string slug;
+    std::string name;
+    std::vector<std::string> channel_ids;  // GuideChannelInfo::id values, in the order of the collection.
 };
 
 }  // namespace channels

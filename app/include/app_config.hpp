@@ -34,6 +34,9 @@ struct AppConfig {
     std::string audio_channels;
     // The theme: "purple" (the default), "dark", "light" or "system".
     std::string theme;
+    // The channel filter of the guide: a channels::filter_id value such as "hd", or
+    // "collection:<slug>" for a channel collection. Empty means all channels.
+    std::string guide_filter;
 };
 
 // Reads the configuration. The first source that has a server URL wins:
@@ -58,6 +61,8 @@ brls::VoidEvent* server_changed();
 
 // Writes the theme to the configuration file. Returns false when the app cannot write the file.
 bool save_theme(const std::string& theme);
+// Writes the channel filter of the guide to the configuration file.
+bool save_guide_filter(const std::string& filter);
 
 const AppConfig& config();
 void set_config(AppConfig config);

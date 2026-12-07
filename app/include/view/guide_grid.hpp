@@ -25,10 +25,14 @@ public:
     GuideGrid();
     static brls::View* create() { return new GuideGrid(); }
 
-    // Replaces the rows. The grid keeps the focused row number when it can.
-    void setRows(std::vector<GuideRow> rows, int64_t start, int64_t loadedUntil);
+    // Replaces the rows. The grid keeps the focused row number when it can. With resetFocus, the
+    // focus goes to the program on now in the first row.
+    void setRows(std::vector<GuideRow> rows, int64_t start, int64_t loadedUntil, bool resetFocus = false);
     // Adds later airings to the rows, from a guide request that starts at the old end.
     void addAirings(const std::vector<channels::GuideChannel>& more, int64_t loadedUntil);
+    // The text above the channel column, for example the name of the channel filter. highlight
+    // shows it in the color of the text, not in the secondary color.
+    void setCornerText(const std::string& text, bool highlight);
     // The recording jobs of the server. An airing with a job gets a red mark. A skipped job
     // gets a red ring.
     void setJobs(const std::vector<channels::RecordingJob>& jobs);
@@ -60,6 +64,8 @@ private:
     void drawRow(NVGcontext* vg, size_t index, float x, float y, float width);
 
     std::vector<GuideRow> rows;
+    std::string cornerText;
+    bool cornerHighlight = false;
     size_t focusRow = 0;
     int focusColumn = -1;  // An index into the airings of the row, or -1 for the channel cell.
     size_t topRow = 0;
@@ -70,6 +76,10 @@ private:
     // The key is "<channel>@<start time>". The value is true for a skipped job.
     std::unordered_map<std::string, bool> marks;
 };
+
+// Adds later airings to the rows, from a guide request that starts at the end of the airings
+// that the rows have. Channels that are not in the rows are ignored.
+void addAiringsToRows(std::vector<GuideRow>& rows, const std::vector<channels::GuideChannel>& more);
 
 // Compares guide numbers such as "4.1" and "4.10" by their numeric parts.
 bool channelNumberLess(const std::string& a, const std::string& b);

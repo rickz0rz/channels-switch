@@ -16,8 +16,16 @@ public:
     static brls::View* create() { return new GuideView(); }
 
 private:
-    // The Options menu (+): change the server, show the About screen, or exit.
+    // The Options menu (+): get the guide again, change the server or the theme, show the About
+    // screen, or exit.
     void showOptions();
+    // The Filter menu (Y): the channel filters and the channel collections of the server.
+    void showFilters();
+    // Shows the rows of allRows that the saved filter selects. With resetFocus, the focus goes to
+    // the first row.
+    void applyFilter(bool resetFocus);
+    // The name of the saved filter, for example "HD Channels".
+    std::string filterName() const;
 
     // Gets the guide on a background thread, then shows it.
     void load();
@@ -32,6 +40,11 @@ private:
     void showDetails(size_t row, const channels::Airing& airing);
 
     bool loadingMore = false;
+    // All channels of the guide. The grid shows the channels of the filter.
+    std::vector<GuideRow> allRows;
+    std::vector<channels::ChannelCollection> collections;
+    int64_t guideStart = 0;
+    int64_t loadedUntil = 0;
     std::vector<channels::RecordingJob> jobs;
     brls::VoidEvent::Subscription serverChanged;
 

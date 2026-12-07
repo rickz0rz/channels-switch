@@ -1,0 +1,12 @@
+[
+  {
+    "slug": "my-favorites",
+    "name": "My Favorites",
+    "items": ["2.2", "2", "not-in-guide"]
+  },
+  {
+    "slug": "empty",
+    "name": "Empty",
+    "items": null
+  }
+]

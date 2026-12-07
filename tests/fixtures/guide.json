@@ -126,6 +126,8 @@
       "CallSign": "WAAA",
       "ChannelID": "2",
       "DeviceID": "5678EF01",
+      "Favorite": true,
+      "HD": true,
       "Hidden": false,
       "Image": "https://tmsimg.fancybits.co/assets/s10004_ll_h15_ab.png?w=360&h=270",
       "Name": "FOX",

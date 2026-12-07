@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <ctime>
+#include <unordered_map>
+
+#include "channels/guide_filter.hpp"
 
 #include "activity/player_activity.hpp"
 #include "activity/program_activity.hpp"
@@ -128,8 +131,8 @@ GuideView::GuideView()
     grid->onDetails = [this](size_t row, const channels::Airing& airing) { showDetails(row, airing); };
     grid->onNeedMore = [this](int64_t from) { loadMore(from); };
 
-    this->registerAction("main/guide/refresh"_i18n, brls::BUTTON_Y, [this](brls::View*) {
-        this->load();
+    this->registerAction("main/filter/title"_i18n, brls::BUTTON_Y, [this](brls::View*) {
+        showFilters();
         return true;
     });
     this->registerAction("main/recordings/title"_i18n, brls::BUTTON_BACK, [](brls::View*) {
@@ -152,6 +155,8 @@ GuideView::GuideView()
 
     // A new server has other channels: load the guide again.
     serverChanged = channels_switch::server_changed()->subscribe([this]() {
+        allRows.clear();
+        collections.clear();
         grid->setRows({}, 0, 0);
         this->load();
     });
@@ -169,20 +174,141 @@ void GuideView::showOptions()
         server += ": " + (config.server_name.empty() ? config.server_url : config.server_name);
     }
     std::string theme = "main/theme/title"_i18n + ": " + style::themeLabel(style::themeFromName(config.theme));
-    std::vector<std::string> items = {server, theme, "main/guide/about"_i18n, "main/guide/exit"_i18n};
-    auto* dropdown = new brls::Dropdown("main/guide/options"_i18n, items, [](int selected) {
+    std::vector<std::string> items = {"main/guide/refresh"_i18n, server, theme, "main/guide/about"_i18n,
+                                      "main/guide/exit"_i18n};
+    // The guide is the first screen, so it exists while the menu is open.
+    auto* dropdown = new brls::Dropdown("main/guide/options"_i18n, items, [this](int selected) {
         // Open the next screen after this menu closes.
         if (selected == 0) {
-            brls::sync([]() { style::pushScreen(new ServerActivity(false)); });
+            this->load();
         } else if (selected == 1) {
-            brls::sync([]() { showThemes(); });
+            brls::sync([]() { style::pushScreen(new ServerActivity(false)); });
         } else if (selected == 2) {
-            brls::sync([]() { style::pushScreen(new AboutActivity()); });
+            brls::sync([]() { showThemes(); });
         } else if (selected == 3) {
+            brls::sync([]() { style::pushScreen(new AboutActivity()); });
+        } else if (selected == 4) {
             brls::Application::quit();
         }
     });
     brls::Application::pushActivity(new brls::Activity(dropdown));
+}
+
+namespace {
+
+constexpr const char* kCollectionPrefix = "collection:";
+
+std::string filterLabel(channels::GuideFilter filter)
+{
+    return brls::getStr("main/filter/" + channels::filter_id(filter));
+}
+
+}  // namespace
+
+std::string GuideView::filterName() const
+{
+    const std::string& id = channels_switch::config().guide_filter;
+    if (id.rfind(kCollectionPrefix, 0) == 0) {
+        std::string slug = id.substr(std::string(kCollectionPrefix).size());
+        for (const auto& collection : collections) {
+            if (collection.slug == slug) {
+                return collection.name;
+            }
+        }
+    }
+    return filterLabel(channels::filter_from_id(id).value_or(channels::GuideFilter::All));
+}
+
+void GuideView::showFilters()
+{
+    const std::string& current = channels_switch::config().guide_filter;
+    std::vector<std::string> items;
+    std::vector<std::string> ids;
+    for (channels::GuideFilter filter : channels::kGuideFilters) {
+        items.push_back(filterLabel(filter));
+        ids.push_back(channels::filter_id(filter));
+    }
+    for (const auto& collection : collections) {
+        items.push_back(collection.name);
+        ids.push_back(kCollectionPrefix + collection.slug);
+    }
+    int selected = 0;
+    for (size_t i = 0; i < ids.size(); i++) {
+        if (ids[i] == current) {
+            selected = (int)i;
+        }
+    }
+    // The guide is the first screen, so it exists while the menu is open.
+    auto* dropdown = new brls::Dropdown(
+        "main/filter/title"_i18n, items,
+        [this, ids](int index) {
+            if (index < 0 || index >= (int)ids.size()) return;
+            save_guide_filter(ids[index]);
+            applyFilter(true);
+        },
+        selected);
+    brls::Application::pushActivity(new brls::Activity(dropdown));
+}
+
+void GuideView::applyFilter(bool resetFocus)
+{
+    if (allRows.empty()) {
+        return;
+    }
+    const std::string& id = channels_switch::config().guide_filter;
+    std::vector<GuideRow> rows;
+    const channels::ChannelCollection* collection = nullptr;
+    if (id.rfind(kCollectionPrefix, 0) == 0) {
+        std::string slug = id.substr(std::string(kCollectionPrefix).size());
+        for (const auto& c : collections) {
+            if (c.slug == slug) collection = &c;
+        }
+    }
+    channels::GuideFilter filter = channels::filter_from_id(id).value_or(channels::GuideFilter::All);
+
+    if (collection) {
+        // A collection has its own channel order.
+        std::unordered_map<std::string, size_t> indexById;
+        for (size_t i = 0; i < allRows.size(); i++) {
+            indexById[allRows[i].channel.id] = i;
+        }
+        for (const auto& channelId : collection->channel_ids) {
+            auto it = indexById.find(channelId);
+            if (it != indexById.end()) rows.push_back(allRows[it->second]);
+        }
+    } else {
+        int64_t t = (int64_t)std::time(nullptr);
+        for (const auto& row : allRows) {
+            const channels::Airing* onNow = nullptr;
+            for (const auto& airing : row.airings) {
+                if (airing.is_on_at(t)) {
+                    onNow = &airing;
+                    break;
+                }
+            }
+            if (channels::filter_shows(filter, row.channel, onNow)) rows.push_back(row);
+        }
+    }
+
+    bool filtered = collection || filter != channels::GuideFilter::All;
+    grid->setCornerText(filterName(), filtered);
+    if (rows.empty()) {
+        std::string text = filter == channels::GuideFilter::Favorites && !collection ? "main/filter/no_favorites"_i18n
+                           : channels::is_category(filter) && !collection
+                               ? brls::getStr("main/filter/no_category", filterName())
+                               : brls::getStr("main/filter/empty", filterName());
+        showMessage(text + "\n" + "main/filter/change_hint"_i18n);
+    } else {
+        status->setVisibility(brls::Visibility::GONE);
+    }
+    grid->setRows(std::move(rows), guideStart, loadedUntil, resetFocus);
+    if (!grid->getRows().empty()) {
+        auto stack = brls::Application::getActivitiesStack();
+        if (!stack.empty() && stack.back() == this->getParentActivity()) {
+            brls::Application::giveFocus(this->grid);
+        }
+    }
+    updateHeader();
 }
 
 void GuideView::showMessage(const std::string& text)
@@ -208,13 +334,23 @@ void GuideView::load()
     ASYNC_RETAIN
     brls::async([ASYNC_TOKEN, client, start]() {
         std::vector<GuideRow> rows;
+        std::vector<channels::ChannelCollection> collections;
         std::string error;
         try {
             rows = makeRows(client->guide(start, kChunkSeconds));
         } catch (const std::exception& e) {
             error = e.what();
         }
-        brls::sync([ASYNC_TOKEN, rows = std::move(rows), error, start]() mutable {
+        if (error.empty()) {
+            try {
+                collections = client->channel_collections();
+            } catch (const std::exception& e) {
+                // The guide works without the collections.
+                brls::Logger::warning("Cannot get the channel collections: {}", e.what());
+            }
+        }
+        brls::sync([ASYNC_TOKEN, rows = std::move(rows), collections = std::move(collections), error,
+                    start]() mutable {
             ASYNC_RELEASE
             if (!error.empty()) {
                 brls::Logger::error("Cannot get the guide: {}", error);
@@ -225,17 +361,15 @@ void GuideView::load()
                 this->showMessage("main/guide/empty"_i18n);
                 return;
             }
-            brls::Logger::info("Guide: {} channels", rows.size());
+            brls::Logger::info("Guide: {} channels, {} channel collections", rows.size(), collections.size());
             this->loadJobs();
-            this->status->setVisibility(brls::Visibility::GONE);
             this->loadingMore = false;
-            this->grid->setRows(std::move(rows), start, start + kChunkSeconds);
-
-            // Give the focus to the grid only when this screen is on top. The player can be open.
-            auto stack = brls::Application::getActivitiesStack();
-            if (!stack.empty() && stack.back() == this->getParentActivity()) {
-                brls::Application::giveFocus(this->grid);
-            }
+            this->allRows = std::move(rows);
+            this->collections = std::move(collections);
+            this->guideStart = start;
+            this->loadedUntil = start + kChunkSeconds;
+            // The focus goes to the grid only when this screen is on top. The player can be open.
+            this->applyFilter(false);
         });
     });
 }
@@ -259,6 +393,8 @@ void GuideView::loadMore(int64_t from)
             ASYNC_RELEASE
             this->loadingMore = false;
             if (!more.empty()) {
+                addAiringsToRows(this->allRows, more);
+                this->loadedUntil = std::max(this->loadedUntil, from + kChunkSeconds);
                 this->grid->addAirings(more, from + kChunkSeconds);
             }
         });
@@ -309,6 +445,12 @@ void GuideView::updateHeader()
 {
     const auto& rows = grid->getRows();
     if (rows.empty()) {
+        // For example, a filter with no channels. The header shows nothing.
+        image->setUrl("");
+        title->setText("");
+        subtitle->setText("");
+        chips->clearViews();
+        summary->setText("");
         return;
     }
     size_t row = grid->focusedRowIndex();

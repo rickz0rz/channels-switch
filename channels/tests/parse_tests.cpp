@@ -74,7 +74,11 @@ TEST_CASE("guide reads PascalCase channels and airings")
     const auto& west = guide[0];
     CHECK(west.channel.number == "2.4");
     CHECK(west.channel.name == "WEST");
+    CHECK(west.channel.id == "2.4");
     CHECK_FALSE(west.channel.hidden);
+    CHECK_FALSE(west.channel.favorite);
+    CHECK(guide[1].channel.favorite);
+    CHECK(guide[1].channel.hd);
 
     const auto& a = west.airings.at(0);
     CHECK(a.title == "The Wild, Wild West");

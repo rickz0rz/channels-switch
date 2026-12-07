@@ -145,6 +145,16 @@ TEST_CASE_FIXTURE(Fixture, "a job records the airing at its start time on each o
     CHECK_FALSE(jobs[0].records(airing));
 }
 
+TEST_CASE_FIXTURE(Fixture, "channel collections read the channel IDs in order")
+{
+    auto collections = client.channel_collections();
+    REQUIRE(collections.size() == 2);
+    CHECK(collections[0].slug == "my-favorites");
+    CHECK(collections[0].name == "My Favorites");
+    CHECK(collections[0].channel_ids == std::vector<std::string>{"2.2", "2", "not-in-guide"});
+    CHECK(collections[1].channel_ids.empty());
+}
+
 TEST_CASE_FIXTURE(Fixture, "recording rules read the series and the new-only filter")
 {
     auto rules = client.recording_rules();

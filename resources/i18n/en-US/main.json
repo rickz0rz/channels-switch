@@ -39,7 +39,7 @@
     "empty": "There are no channels on your Channels DVR Server.",
     "error": "There was a problem loading the guide from Channels DVR Server.",
     "no_server": "You're not connected to a Channels DVR Server yet. Press + and choose Change Server.",
-    "refresh": "Refresh",
+    "refresh": "Refresh Guide",
     "details": "Select",
     "watch": "Watch",
     "page_up": "Page Up",
@@ -49,6 +49,22 @@
     "change_server": "Change Server",
     "exit": "Exit",
     "about": "About"
+  },
+  "filter": {
+    "title": "Filter",
+    "all": "All Channels",
+    "hd": "HD Channels",
+    "sd": "SD Channels",
+    "favorites": "Favorite Channels",
+    "movies": "Movies",
+    "sports": "Sports",
+    "news": "News",
+    "kids": "Kids",
+    "drama": "Drama",
+    "no_favorites": "You don't have any favorite channels yet.",
+    "no_category": "Nothing in {} is on right now.",
+    "empty": "There are no channels in {}.",
+    "change_hint": "Press Y to choose another filter."
   },
   "program": {
     "watch_now": "Watch Live",

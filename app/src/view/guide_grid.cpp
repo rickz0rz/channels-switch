@@ -89,9 +89,13 @@ GuideGrid::GuideGrid()
     });
 }
 
-void GuideGrid::setRows(std::vector<GuideRow> newRows, int64_t start, int64_t until)
+void GuideGrid::setRows(std::vector<GuideRow> newRows, int64_t start, int64_t until, bool resetFocus)
 {
-    bool firstLoad = rows.empty();
+    bool firstLoad = rows.empty() || resetFocus;
+    if (resetFocus) {
+        focusRow = topRow = 0;
+        cursorTime = now();
+    }
     rows = std::move(newRows);
     guideStart = start;
     loadedUntil = until;
@@ -115,6 +119,18 @@ void GuideGrid::setRows(std::vector<GuideRow> newRows, int64_t start, int64_t un
 
 void GuideGrid::addAirings(const std::vector<channels::GuideChannel>& more, int64_t until)
 {
+    addAiringsToRows(rows, more);
+    loadedUntil = std::max(loadedUntil, until);
+}
+
+void GuideGrid::setCornerText(const std::string& text, bool highlight)
+{
+    cornerText = text;
+    cornerHighlight = highlight;
+}
+
+void addAiringsToRows(std::vector<GuideRow>& rows, const std::vector<channels::GuideChannel>& more)
+{
     std::unordered_map<std::string, size_t> indexByNumber;
     for (size_t i = 0; i < rows.size(); i++) {
         indexByNumber[rows[i].channel.number] = i;
@@ -134,7 +150,6 @@ void GuideGrid::addAirings(const std::vector<channels::GuideChannel>& more, int6
             }
         }
     }
-    loadedUntil = std::max(loadedUntil, until);
 }
 
 const channels::Airing* GuideGrid::focusedAiring() const
@@ -298,8 +313,12 @@ void GuideGrid::drawRuler(NVGcontext* vg, float x, float y, float width)
     float scale = programWidth / kVisibleSeconds;
 
     nvgFontSize(vg, 20);
-    nvgFillColor(vg, style::secondaryText());
     nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+    if (!cornerText.empty()) {
+        nvgFillColor(vg, cornerHighlight ? style::text() : style::secondaryText());
+        style::drawFittedText(vg, x + 4, y + kRulerHeight / 2 - 4, kChannelWidth - 8, cornerText);
+    }
+    nvgFillColor(vg, style::secondaryText());
     for (int64_t t = windowStart; t < windowStart + kVisibleSeconds; t += kStepSeconds) {
         float labelX = programX + (t - windowStart) * scale;
         nvgText(vg, labelX + 4, y + kRulerHeight / 2 - 4, style::clockTime(t).c_str(), nullptr);
