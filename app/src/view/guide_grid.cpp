@@ -277,6 +277,7 @@ void GuideGrid::setJobs(const std::vector<channels::RecordingJob>& jobs)
 void GuideGrid::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style,
                      brls::FrameContext* ctx)
 {
+    style::AlphaScope fade(vg, getAlpha());
     nvgFontFaceId(vg, brls::Application::getFont(brls::FONT_REGULAR));
     drawRuler(vg, x, y, width);
 

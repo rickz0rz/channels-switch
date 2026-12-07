@@ -226,6 +226,7 @@ void RecordingsList::focusChanged()
 void RecordingsList::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style,
                           brls::FrameContext* ctx)
 {
+    style::AlphaScope fade(vg, getAlpha());
     if (shows.empty()) {
         return;
     }

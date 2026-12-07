@@ -327,7 +327,7 @@ void RecordingsView::showJob(const channels::RecordingJob& job)
             this->load();
         }
     };
-    brls::Application::pushActivity(new ProgramActivity(channel, *job.airing, job, onWatch, onJobsChanged));
+    style::pushScreen(new ProgramActivity(channel, *job.airing, job, onWatch, onJobsChanged));
 }
 
 void RecordingsView::showOptions()

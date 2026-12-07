@@ -83,10 +83,35 @@ std::string displayTitle(const channels::Airing& airing);
 // For other counts, the key is unchanged. Give the result to brls::getStr with the count.
 inline std::string countKey(const std::string& key, size_t count) { return count == 1 ? key + "_one" : key; }
 
-// Makes the frame of a full screen: no header, and the background of the theme. Borealis draws the
-// screen below while a new screen fades in. Without a background, the text of the new screen shows
-// on top of the old screen until the fade ends.
+// Makes the frame of a full screen: no header, and the background of the theme. B closes the
+// screen with popScreen.
 brls::AppletFrame* screenFrame(brls::View* content);
+
+// Opens a full screen that screenFrame made. The new screen replaces the old screen at once, and
+// then its content fades in. The fade of Borealis shows the old screen below the new screen until
+// the fade ends, so the text of the two screens shows at the same time.
+void pushScreen(brls::Activity* activity);
+
+// Closes the top screen at once. Then the content of the screen below fades in.
+void popScreen();
+
+// Applies the alpha of a view to all drawing in a custom draw function, until the end of the scope.
+// Borealis colors apply the alpha with View::a(). Direct NanoVG colors do not, so without this a
+// custom view does not fade with its screen.
+class AlphaScope {
+public:
+    AlphaScope(NVGcontext* vg, float alpha) : vg(vg)
+    {
+        nvgSave(vg);
+        nvgGlobalAlpha(vg, alpha);
+    }
+    ~AlphaScope() { nvgRestore(vg); }
+    AlphaScope(const AlphaScope&) = delete;
+    AlphaScope& operator=(const AlphaScope&) = delete;
+
+private:
+    NVGcontext* vg;
+};
 
 // Adds a small rounded label ("chip") with the text to the box.
 void addChip(brls::Box* box, const std::string& text, NVGcolor background, NVGcolor textColor);

@@ -191,7 +191,43 @@ brls::AppletFrame* screenFrame(brls::View* content)
     auto* frame = new brls::AppletFrame(content);
     frame->setHeaderVisibility(brls::Visibility::GONE);
     frame->setBackgroundColor(background());
+    frame->registerAction(brls::getStr("hints/back"), brls::BUTTON_B, [](brls::View*) {
+        popScreen();
+        return true;
+    });
     return frame;
+}
+
+namespace {
+
+// Fades in the content of the frame of the activity. The background of the frame does not fade.
+void fadeInContent(brls::Activity* activity)
+{
+    auto* frame = dynamic_cast<brls::AppletFrame*>(activity->getContentView());
+    brls::View* content = frame ? frame->getContentView() : nullptr;
+    if (!content) {
+        return;
+    }
+    content->hide([]() {}, false, 0);
+    content->show([]() {}, true, content->getShowAnimationDuration(brls::TransitionAnimation::FADE));
+}
+
+}  // namespace
+
+void pushScreen(brls::Activity* activity)
+{
+    brls::Application::pushActivity(activity, brls::TransitionAnimation::NONE);
+    fadeInContent(activity);
+}
+
+void popScreen()
+{
+    brls::Application::popActivity(brls::TransitionAnimation::NONE, []() {
+        auto stack = brls::Application::getActivitiesStack();
+        if (!stack.empty()) {
+            fadeInContent(stack.back());
+        }
+    });
 }
 
 void addChip(brls::Box* box, const std::string& text, NVGcolor background, NVGcolor textColor)

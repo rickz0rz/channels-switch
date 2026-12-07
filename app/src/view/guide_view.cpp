@@ -133,7 +133,7 @@ GuideView::GuideView()
         return true;
     });
     this->registerAction("main/recordings/title"_i18n, brls::BUTTON_BACK, [](brls::View*) {
-        brls::Application::pushActivity(new RecordingsActivity(), brls::TransitionAnimation::NONE);
+        style::pushScreen(new RecordingsActivity());
         return true;
     });
     this->registerAction("main/guide/options"_i18n, brls::BUTTON_START, [this](brls::View*) {
@@ -173,11 +173,11 @@ void GuideView::showOptions()
     auto* dropdown = new brls::Dropdown("main/guide/options"_i18n, items, [](int selected) {
         // Open the next screen after this menu closes.
         if (selected == 0) {
-            brls::sync([]() { brls::Application::pushActivity(new ServerActivity(false)); });
+            brls::sync([]() { style::pushScreen(new ServerActivity(false)); });
         } else if (selected == 1) {
             brls::sync([]() { showThemes(); });
         } else if (selected == 2) {
-            brls::sync([]() { brls::Application::pushActivity(new AboutActivity()); });
+            brls::sync([]() { style::pushScreen(new AboutActivity()); });
         } else if (selected == 3) {
             brls::Application::quit();
         }
@@ -376,7 +376,7 @@ void GuideView::showDetails(size_t row, const channels::Airing& airing)
     const channels::RecordingJob* job = jobFor(airing);
     std::optional<channels::RecordingJob> current = job ? std::optional<channels::RecordingJob>(*job) : std::nullopt;
     auto onJobsChanged = [this]() { this->loadJobs(); };
-    brls::Application::pushActivity(new ProgramActivity(rows[row].channel, airing, current, onWatch, onJobsChanged));
+    style::pushScreen(new ProgramActivity(rows[row].channel, airing, current, onWatch, onJobsChanged));
 }
 
 }  // namespace channels_switch
