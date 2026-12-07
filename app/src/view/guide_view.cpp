@@ -297,10 +297,11 @@ void GuideView::applyFilter(bool resetFocus)
                            : channels::is_category(filter) && !collection
                                ? brls::getStr("main/filter/no_category", filterName())
                                : brls::getStr("main/filter/empty", filterName());
-        showMessage(text + "\n" + "main/filter/change_hint"_i18n);
+        grid->setEmptyText(text + "\n" + "main/filter/change_hint"_i18n);
     } else {
-        status->setVisibility(brls::Visibility::GONE);
+        grid->setEmptyText("");
     }
+    status->setVisibility(brls::Visibility::GONE);
     grid->setRows(std::move(rows), guideStart, loadedUntil, resetFocus);
     if (!grid->getRows().empty()) {
         auto stack = brls::Application::getActivitiesStack();

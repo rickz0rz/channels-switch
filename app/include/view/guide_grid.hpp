@@ -33,6 +33,9 @@ public:
     // The text above the channel column, for example the name of the channel filter. highlight
     // shows it in the color of the text, not in the secondary color.
     void setCornerText(const std::string& text, bool highlight);
+    // The text in the middle of the row area when the grid has no rows, for example for a filter
+    // with no channels. A line break starts a new line.
+    void setEmptyText(const std::string& text);
     // The recording jobs of the server. An airing with a job gets a red mark. A skipped job
     // gets a red ring.
     void setJobs(const std::vector<channels::RecordingJob>& jobs);
@@ -65,6 +68,7 @@ private:
 
     std::vector<GuideRow> rows;
     std::string cornerText;
+    std::string emptyText;
     bool cornerHighlight = false;
     size_t focusRow = 0;
     int focusColumn = -1;  // An index into the airings of the row, or -1 for the channel cell.

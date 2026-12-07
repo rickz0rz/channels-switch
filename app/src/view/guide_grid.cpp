@@ -114,6 +114,11 @@ void GuideGrid::setRows(std::vector<GuideRow> newRows, int64_t start, int64_t un
             focusColumn = airingIndexAt(rows[focusRow], cursorTime);
         }
     }
+    // Without rows, the actions on a channel or a program have nothing to act on.
+    for (auto button : {brls::BUTTON_A, brls::BUTTON_X, brls::BUTTON_LB, brls::BUTTON_RB}) {
+        this->setActionAvailable(button, !rows.empty());
+    }
+    brls::Application::getGlobalHintsUpdateEvent()->fire();
     focusChanged();
 }
 
@@ -128,6 +133,8 @@ void GuideGrid::setCornerText(const std::string& text, bool highlight)
     cornerText = text;
     cornerHighlight = highlight;
 }
+
+void GuideGrid::setEmptyText(const std::string& text) { emptyText = text; }
 
 void addAiringsToRows(std::vector<GuideRow>& rows, const std::vector<channels::GuideChannel>& more)
 {
@@ -295,6 +302,21 @@ void GuideGrid::draw(NVGcontext* vg, float x, float y, float width, float height
     style::AlphaScope fade(vg, getAlpha());
     nvgFontFaceId(vg, brls::Application::getFont(brls::FONT_REGULAR));
     drawRuler(vg, x, y, width);
+
+    if (rows.empty() && !emptyText.empty()) {
+        float areaY = y + kRulerHeight;
+        float areaHeight = height - kRulerHeight;
+        nvgFontSize(vg, 22);
+        nvgFillColor(vg, style::text());
+        nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_TOP);
+        nvgTextLineHeight(vg, 1.4f);
+        float bounds[4];
+        nvgTextBoxBounds(vg, x, 0, width, emptyText.c_str(), nullptr, bounds);
+        float textHeight = bounds[3] - bounds[1];
+        nvgTextBox(vg, x, areaY + (areaHeight - textHeight) / 2, width, emptyText.c_str(), nullptr);
+        nvgTextLineHeight(vg, 1.0f);
+        return;
+    }
 
     float rowY = y + kRulerHeight;
     for (size_t i = topRow; i < rows.size(); i++) {
