@@ -290,6 +290,8 @@ To make a release:
 
 The release job stops when the tag and `CMakeLists.txt` have different versions.
 
+To make a pre-release for testers, add a suffix to the tag, for example `v0.3.0-beta.1`. The version in `CMakeLists.txt` is the version without the suffix. The release job marks the release as a pre-release, so the latest release does not change.
+
 ## Test with button input on macOS
 
 The `CHANNELS_SWITCH_TEST_INPUT` environment variable presses buttons after the start. Use it to test screens without a controller. The value is a list of `up`, `down`, `left`, `right`, `a`, `b`, `x`, `y`, `lb`, `rb`, `plus`, `minus` and `wait`. The first button comes after 5 seconds. Each other button comes 0.5 seconds later. `wait` adds 1 second.

@@ -3,8 +3,9 @@
 # Each push and pull request: run the tests of the client library, and build the Switch NRO. The
 # NRO links an FFmpeg with the patches in patches/ffmpeg (see scripts/build-switch-ffmpeg.sh).
 # Each push and pull request also builds the Linux AppImage (see packaging/linux).
-# A tag "v<version>" (for example v0.1.0) also makes a GitHub release with the NRO. The tag must
-# have the same version as CMakeLists.txt.
+# A tag "v<version>" (for example v0.1.0) also makes a GitHub release with the NRO and the AppImage.
+# The tag must have the same version as CMakeLists.txt. A tag with a suffix (for example
+# v0.3.0-beta.1) makes a pre-release.
 
 name: Build
 
@@ -131,8 +132,9 @@ jobs:
 
       - name: Check the version
         run: |
+          # A pre-release tag has a suffix, for example v0.3.0-beta.1. The check ignores the suffix.
           version=$(sed -n 's/^set(VERSION_\(MAJOR\|MINOR\|ALTER\) "\([0-9]*\)")$/\2/p' CMakeLists.txt | paste -sd.)
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+          if [ "v$version" != "${GITHUB_REF_NAME%%-*}" ]; then
             echo "::error::The tag is $GITHUB_REF_NAME, but CMakeLists.txt has version $version."
             exit 1
           fi
@@ -151,6 +153,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # A tag with a suffix makes a pre-release. GitHub does not mark it as the latest release.
+          prerelease=()
+          case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease) ;; esac
           gh release create "$GITHUB_REF_NAME" dist/channels-switch.nro dist/channels-switch.zip \
             dist/channels-switch-x86_64.AppImage \
-            --title "$GITHUB_REF_NAME" --generate-notes
+            --title "$GITHUB_REF_NAME" --generate-notes "${prerelease[@]}"
