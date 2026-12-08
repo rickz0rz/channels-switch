@@ -15,6 +15,8 @@ The app shows the guide of a Channels DVR server. Select a channel to watch it. 
 | `app/` | The app: views, activities, the player and the configuration. |
 | `channels/` | A C++ client for the HTTP API of Channels DVR. It does not use Borealis. |
 | `resources/` | XML layouts and text for the app. The build adds the Borealis resources that the app needs. |
+| `patches/ffmpeg/` | Patches for FFmpeg. The Switch build uses an FFmpeg with these patches. |
+| `scripts/` | Scripts for the build: the icon and the patched FFmpeg. |
 | `tests/fixtures/` | JSON responses from a real server, for the tests. |
 | `library/borealis/` | Borealis, as a git submodule. |
 | `docs/channels-dvr-api.md` | The endpoints of the Channels DVR API. |
@@ -64,15 +66,23 @@ If the display of the Mac is asleep, the app stops at start. GLFW finds no monit
 Install the devkitPro packages:
 
 ```sh
-sudo dkp-pacman -S switch-dev switch-curl switch-glfw switch-libmpv switch-libjpeg-turbo
+sudo dkp-pacman -S switch-dev switch-curl switch-glfw switch-libmpv switch-libjpeg-turbo switch-ffmpeg dkp-toolchain-vars
 ```
 
 The `switch-libmpv` package needs `switch-libjpeg-turbo`, but it does not install it.
 
-Then build:
+Build FFmpeg with the patches in `patches/ffmpeg`. The script uses the same FFmpeg release, devkitPro patches and settings as the `switch-ffmpeg` package. It puts the result in `build-deps/ffmpeg-switch`. The build takes some minutes. The script does nothing when the result is up to date.
 
 ```sh
 export DEVKITPRO=/opt/devkitpro
+scripts/build-switch-ffmpeg.sh
+```
+
+The patch makes the caption decoder use field 1 (CC1). Without it, the captions of some channels show as broken text. To build with the FFmpeg of devkitPro, add `-DUSE_STOCK_FFMPEG=ON` to the `cmake` command.
+
+Then build the app:
+
+```sh
 cmake -B build_switch -DPLATFORM_SWITCH=ON
 cmake --build build_switch -j
 ```
@@ -141,12 +151,12 @@ In the guide:
 | Button | Function |
 |---|---|
 | D-pad | Move in the guide. Left from the first program goes to the channel. |
-| A | On a channel: watch it. On a program: show its details. |
+| A | On a channel: show the channel screen. On a program: show its details. |
 | X | Watch the channel of the focused row. |
 | L, R | Go up or down one page. |
 | Y | Open the Filter menu. |
 | − | Open the recordings. |
-| + | Open the Options menu: add the channel of the focused row to the favorites or remove it, get the guide again, change the server, select the theme, show the About screen, or exit. |
+| + | Open the Options menu: get the guide again, change the server, select the theme, or show the About screen. |
 | B | Exit the app. The app asks first. |
 
 A red dot in the guide shows a program that the server records. A red ring shows an airing that a pass skips.
@@ -157,11 +167,19 @@ The Filter menu (Y) selects the channels that the guide shows. The name of the f
 |---|---|
 | All Channels | All channels that are not hidden. |
 | HD Channels, SD Channels | The channels that the server marks as HD, or the other channels. |
-| Favorite Channels | The channels that the server marks as favorites. To add or remove a favorite, use the Options menu (+). The other Channels apps use the same favorites. |
+| Favorite Channels | The channels that the server marks as favorites. To add or remove a favorite, use the channel screen. The other Channels apps use the same favorites. |
 | Movies, Sports, News, Kids, Drama | The channels that show a program of the category now. The rules are the same as in the guide of the web UI of the server. Drama also uses the genres of the program. The app selects the channels when the filter changes and when it gets the guide. |
 | A channel collection | The channels of the collection, in the order of the collection. The menu shows the channel collections of the server after the other filters. |
 
 In the settings file, `guide_filter` is `all`, `hd`, `sd`, `favorites`, `movies`, `sports`, `news`, `kids`, `drama`, or `collection:<slug>` for a channel collection.
+
+The channel screen shows the logo and the names of the channel:
+
+| Button | Function |
+|---|---|
+| Watch Channel | Watch the channel. |
+| Add to Favorites, Remove from Favorites | Change the favorite value of the channel on the server. |
+| Collections | Add the channel to a channel collection of the server, or remove it. The button shows only when the server has channel collections. |
 
 In the details of a program:
 
@@ -194,11 +212,14 @@ In the player:
 |---|---|
 | A | Pause or continue. |
 | B | Close the player. |
-| X | Open the options: captions, audio track, technical info and the commercial skip. |
-| Up, down | Go to the next or the previous channel or episode. |
+| + | Show the time bar and the program information. Press + again to open the options: captions, audio track, technical info and the commercial skip. |
+| X | Skip the commercial break, while the prompt shows. |
+| Up, down | Go to the next or the previous channel. For a recording, show the time bar. |
 | Left, right | Go back 10 seconds or forward 30 seconds. This works only for recordings. |
 
-The progress bar of a recording shows the commercial breaks in yellow. The player skips a break when playback goes into it. To watch a break, seek into it, or set "Commercial Skip" to Off in the options.
+The progress bar of a recording shows the commercial breaks in yellow. The player skips a break when playback goes into it. To watch a break, seek into it, or set "Commercial Skip" to Off in the options. With "Commercial Skip" off, a prompt shows for 10 seconds when a break starts. Press X to skip the break.
+
+The captions use the Noto Sans Mono font. The font is in `resources/captions`, and its license (SIL Open Font License 1.1) is in `resources/licenses`.
 
 The player saves the watch position of a recording to the server each 10 seconds, and when it closes. When less than 2 minutes remain, it marks the recording as watched. Thus the other Channels apps continue at the same position. "Mark Unwatched" also sets the position to the start.
 

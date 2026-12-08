@@ -66,6 +66,33 @@ if (PLATFORM_SWITCH)
     pkg_check_modules(MPV REQUIRED mpv)
     set(MPV_INCLUDE ${MPV_INCLUDE_DIRS})
     set(MPV_LINK ${MPV_STATIC_LDFLAGS})
+
+    # The app links FFmpeg with the patches in patches/ffmpeg, in place of the FFmpeg of devkitPro.
+    # scripts/build-switch-ffmpeg.sh builds it. The patches fix the captions of some channels.
+    set(SWITCH_FFMPEG_DIR ${CMAKE_CURRENT_SOURCE_DIR}/build-deps/ffmpeg-switch CACHE PATH
+        "The FFmpeg that scripts/build-switch-ffmpeg.sh builds")
+    option(USE_STOCK_FFMPEG "Link the FFmpeg of devkitPro, without the patches of the app" OFF)
+    if (NOT USE_STOCK_FFMPEG)
+        if (NOT EXISTS ${SWITCH_FFMPEG_DIR}/lib/libavcodec.a)
+            message(FATAL_ERROR "There is no patched FFmpeg in ${SWITCH_FFMPEG_DIR}. "
+                "Run scripts/build-switch-ffmpeg.sh, or set -DUSE_STOCK_FFMPEG=ON.")
+        endif ()
+        set(MPV_LINK "")
+        # Replace each FFmpeg library of the list with the file of the patched build. CMake expands
+        # CMAKE_MATCH_1 before it evaluates a condition, so the file check is a separate if.
+        foreach (item ${MPV_STATIC_LDFLAGS})
+            set(patched "")
+            if (item MATCHES "^-l(avcodec|avformat|avfilter|avutil|swresample|swscale|postproc)$")
+                set(patched ${SWITCH_FFMPEG_DIR}/lib/lib${CMAKE_MATCH_1}.a)
+            endif ()
+            if (patched AND EXISTS ${patched})
+                list(APPEND MPV_LINK ${patched})
+            else ()
+                list(APPEND MPV_LINK ${item})
+            endif ()
+        endforeach ()
+        message(STATUS "FFmpeg: ${SWITCH_FFMPEG_DIR}")
+    endif ()
 else ()
     find_path(MPV_INCLUDE mpv/client.h REQUIRED)
     find_library(MPV_LINK mpv REQUIRED)

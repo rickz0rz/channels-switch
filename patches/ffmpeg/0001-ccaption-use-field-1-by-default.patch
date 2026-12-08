@@ -1,0 +1,21 @@
+Use field 1 (CC1) as the default data field of the EIA-608 caption decoder.
+
+With "auto", the decoder uses the field of the first cc_data triplet that it gets, before it
+validates the triplet, and keeps that field. Some stations send the field 2 triplet first in each
+picture. Field 2 often has XDS data, not caption text. The decoder then shows the XDS data as
+broken text, and never shows the captions of field 1.
+
+mpv opens this decoder with fixed options, so a player cannot select the field. Field 1 has CC1,
+the primary caption service, which other caption decoders show by default.
+
+--- a/libavcodec/ccaption_dec.c	2026-12-07 22:54:13
++++ b/libavcodec/ccaption_dec.c	2026-12-07 22:54:13
+@@ -941,7 +941,7 @@
+ static const AVOption options[] = {
+     { "real_time", "emit subtitle events as they are decoded for real-time display", OFFSET(real_time), AV_OPT_TYPE_BOOL, { .i64 = 0 }, 0, 1, SD },
+     { "real_time_latency_msec", "minimum elapsed time between emitting real-time subtitle events", OFFSET(real_time_latency_msec), AV_OPT_TYPE_INT, { .i64 = 200 }, 0, 500, SD },
+-    { "data_field", "select data field", OFFSET(data_field), AV_OPT_TYPE_INT, { .i64 = -1 }, -1, 1, SD, .unit = "data_field" },
++    { "data_field", "select data field", OFFSET(data_field), AV_OPT_TYPE_INT, { .i64 = 0 }, -1, 1, SD, .unit = "data_field" },
+     { "auto",   "pick first one that appears", 0, AV_OPT_TYPE_CONST, { .i64 =-1 }, 0, 0, SD, .unit = "data_field" },
+     { "first",  NULL, 0, AV_OPT_TYPE_CONST, { .i64 = 0 }, 0, 0, SD, .unit = "data_field" },
+     { "second", NULL, 0, AV_OPT_TYPE_CONST, { .i64 = 1 }, 0, 0, SD, .unit = "data_field" },

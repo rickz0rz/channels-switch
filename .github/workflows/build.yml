@@ -1,6 +1,7 @@
 # Builds and tests the app.
 #
-# Each push and pull request: run the tests of the client library, and build the Switch NRO.
+# Each push and pull request: run the tests of the client library, and build the Switch NRO. The
+# NRO links an FFmpeg with the patches in patches/ffmpeg (see scripts/build-switch-ffmpeg.sh).
 # A tag "v<version>" (for example v0.1.0) also makes a GitHub release with the NRO. The tag must
 # have the same version as CMakeLists.txt.
 
@@ -48,9 +49,21 @@ jobs:
       - name: Install dependencies
         run: |
           # switch-libmpv needs switch-libjpeg-turbo, but does not install it.
-          dkp-pacman -Syu --noconfirm --needed switch-curl switch-glfw switch-libmpv switch-libjpeg-turbo
+          dkp-pacman -Syu --noconfirm --needed switch-curl switch-glfw switch-libmpv switch-libjpeg-turbo \
+            switch-ffmpeg dkp-toolchain-vars
           # The icon script needs ImageMagick, curl, and rsvg-convert for the SVG logo.
           apt-get update && apt-get install -y --no-install-recommends imagemagick librsvg2-bin curl
+
+      # The patched FFmpeg takes some minutes to build. The cache keeps it until the script or a
+      # patch changes.
+      - name: Cache the patched FFmpeg
+        uses: actions/cache@v6
+        with:
+          path: build-deps/ffmpeg-switch
+          key: ffmpeg-switch-${{ hashFiles('scripts/build-switch-ffmpeg.sh', 'patches/ffmpeg/*.patch') }}
+
+      - name: Build the patched FFmpeg
+        run: DEVKITPRO=/opt/devkitpro scripts/build-switch-ffmpeg.sh
 
       - name: Build
         run: |
