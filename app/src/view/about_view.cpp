@@ -1,6 +1,7 @@
 #include "view/about_view.hpp"
 
 #include "app_config.hpp"
+#include "platform/profile.hpp"
 #include "ui/style.hpp"
 
 using namespace brls::literals;
@@ -32,7 +33,7 @@ brls::View* AboutActivity::createContentView()
     box->setFocusable(true);
     box->setHideHighlight(true);
 
-    addLabel(box, "main/title"_i18n, 32, style::text(), 0);
+    addLabel(box, platform::text("title"), 32, style::text(), 0);
     addLabel(box, brls::getStr("main/about/version", APP_VERSION), 20, style::secondaryText(), 8);
 
     addLabel(box, "main/about/unofficial"_i18n, 20, style::text(), 32);

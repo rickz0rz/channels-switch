@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Channels DVR for Linux
+Comment=Unofficial client for Channels DVR
+Exec=channels-switch
+Icon=channels-switch
+Categories=AudioVideo;Video;Player;TV;
+Terminal=false

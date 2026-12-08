@@ -2,6 +2,7 @@
 #
 # Each push and pull request: run the tests of the client library, and build the Switch NRO. The
 # NRO links an FFmpeg with the patches in patches/ffmpeg (see scripts/build-switch-ffmpeg.sh).
+# Each push and pull request also builds the Linux AppImage (see packaging/linux).
 # A tag "v<version>" (for example v0.1.0) also makes a GitHub release with the NRO. The tag must
 # have the same version as CMakeLists.txt.
 
@@ -85,10 +86,43 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  linux:
+    name: Linux AppImage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      # The build runs in the container of packaging/linux/Dockerfile (Ubuntu 22.04), so the
+      # AppImage also runs on Linux systems with an older glibc.
+      - name: Make the build container
+        run: docker build -t channels-switch-linux packaging/linux
+
+      # FFmpeg, libplacebo and libmpv take some minutes to build. The cache keeps them until the
+      # script, a patch or the container changes.
+      - name: Cache the Linux libraries
+        uses: actions/cache@v6
+        with:
+          path: build-deps/linux-x86_64
+          key: linux-deps-x86_64-${{ hashFiles('scripts/build-linux-deps.sh', 'patches/ffmpeg/*.patch', 'packaging/linux/Dockerfile') }}
+
+      - name: Build the Linux libraries
+        run: docker run --rm -v "$PWD":/src -w /src channels-switch-linux scripts/build-linux-deps.sh
+
+      - name: Build the AppImage
+        run: docker run --rm -v "$PWD":/src -w /src channels-switch-linux packaging/linux/make-appimage.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: channels-switch-linux
+          path: build_linux/channels-switch-x86_64.AppImage
+          if-no-files-found: error
+
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [tests, switch]
+    needs: [tests, switch, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -108,9 +142,15 @@ jobs:
           name: channels-switch
           path: dist/
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: channels-switch-linux
+          path: dist/
+
       - name: Make the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" dist/channels-switch.nro dist/channels-switch.zip \
+            dist/channels-switch-x86_64.AppImage \
             --title "$GITHUB_REF_NAME" --generate-notes

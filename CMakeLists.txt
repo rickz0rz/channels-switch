@@ -129,9 +129,15 @@ set(STAGE_COMMANDS
 # The app has its own i18n/<locale>/hints.json, with the labels that Borealis uses (for example "OK"
 # and "Cancel"). It does not use the file of Borealis, so the app controls all of its text.
 if (PLATFORM_DESKTOP)
-    # The Switch uses its system font. The desktop needs a font file.
+    # The Switch uses its system font. The desktop builds need font files. resources-desktop has
+    # open fonts (see scripts/make-fonts.py). The Borealis fonts are the fonts of the Switch and
+    # belong to Nintendo, so only the macOS test build gets them. It shows the UI of the Switch.
     list(APPEND STAGE_COMMANDS
-        COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOREALIS_RESOURCES}/font ${STAGED_RESOURCES}/font)
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/resources-desktop ${STAGED_RESOURCES})
+    if (APPLE)
+        list(APPEND STAGE_COMMANDS
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOREALIS_RESOURCES}/font ${STAGED_RESOURCES}/font)
+    endif ()
 endif ()
 add_custom_target(${PROJECT_NAME}.resources ${STAGE_COMMANDS} VERBATIM)
 add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}.resources)

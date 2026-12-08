@@ -16,7 +16,9 @@ The app shows the guide of a Channels DVR server. Select a channel to watch it. 
 | `channels/` | A C++ client for the HTTP API of Channels DVR. It does not use Borealis. |
 | `resources/` | XML layouts and text for the app. The build adds the Borealis resources that the app needs. |
 | `patches/ffmpeg/` | Patches for FFmpeg. The Switch build uses an FFmpeg with these patches. |
-| `scripts/` | Scripts for the build: the icon and the patched FFmpeg. |
+| `resources-desktop/` | Open fonts for the desktop builds, made with `scripts/make-fonts.py`. |
+| `packaging/linux/` | The build container, the AppImage script and the desktop entry of the Linux build. |
+| `scripts/` | Scripts for the build: the icon, the fonts and the patched FFmpeg. |
 | `tests/fixtures/` | JSON responses from a real server, for the tests. |
 | `library/borealis/` | Borealis, as a git submodule. |
 | `docs/channels-dvr-api.md` | The endpoints of the Channels DVR API. |
@@ -91,6 +93,54 @@ The result is `build_switch/channels-switch.nro`. Copy it to `sdmc:/switch/chann
 
 The icon of the Switch menu is a 256x256 JPEG. The build makes it with `scripts/make-icon.sh`: the script downloads the Channels DVR logo and puts it on a blue to purple gradient. The script needs `curl` and ImageMagick. On Linux, it also needs `rsvg-convert` (package `librsvg2-bin`). If a step fails, the build uses the Borealis demo icon. To use a different icon, put a 256x256 JPEG at `resources/icon.jpg`.
 
+## Build for Linux and the Steam Deck
+
+The Linux build is an AppImage. It also runs on the Steam Deck. The build runs in a Docker container with Ubuntu 22.04, so the AppImage also runs on systems with an older glibc.
+
+1. Make the build container:
+
+   ```sh
+   docker build -t channels-switch-linux packaging/linux
+   ```
+
+2. Build FFmpeg, libplacebo and libmpv. FFmpeg gets the patches in `patches/ffmpeg`, the same as in the Switch build. The build takes some minutes. The result goes to `build-deps/linux-<arch>`.
+
+   ```sh
+   docker run --rm -v "$PWD":/src -w /src channels-switch-linux scripts/build-linux-deps.sh
+   ```
+
+3. Build the app and the AppImage:
+
+   ```sh
+   docker run --rm -v "$PWD":/src -w /src channels-switch-linux packaging/linux/make-appimage.sh
+   ```
+
+The result is `build_linux/channels-switch-<arch>.AppImage`. On a Mac with Apple silicon, Docker builds for aarch64. Add `--platform linux/amd64` to the `docker` commands to build for x86_64, for example for the Steam Deck.
+
+The AppImage does not contain libva and ALSA. The app uses the libraries of the system, because they find the drivers of the system.
+
+### Install on the Steam Deck
+
+1. In Desktop Mode, download `channels-switch-x86_64.AppImage` from the latest release.
+2. Open the properties of the file and make it executable, or run `chmod +x channels-switch-x86_64.AppImage`.
+3. In Steam, select "Add a Non-Steam Game" and select the AppImage. Then the app is also in Game Mode.
+
+### Profiles
+
+The app selects a profile for the device:
+
+| Profile | Device | Fonts and button icons | Window |
+|---|---|---|---|
+| `switch` | The Switch and the macOS build | The fonts of the Switch | 1280x720 |
+| `deck` | A Steam Deck | Open fonts, with the buttons of the Steam Deck | Full screen, 1280x800 |
+| `desktop` | Linux on another computer | Open fonts, with the buttons of the Steam Deck | 1280x720 |
+
+The app finds a Steam Deck from the board values in `/sys/class/dmi/id`. The `CHANNELS_SWITCH_PROFILE` environment variable (`switch`, `deck` or `desktop`) replaces the profile. For example, `CHANNELS_SWITCH_PROFILE=deck ./channels-switch` on macOS shows the UI of the Steam Deck in a 1280x800 window.
+
+The text that is different on each device is in `resources/i18n/<locale>/<profile>.json`, for example the title of the app.
+
+The fonts of Borealis are the fonts of the Switch, and they belong to Nintendo. Thus only the macOS test build uses them. The other desktop builds use the fonts in `resources-desktop/font`. `scripts/make-fonts.py` makes them from Noto Sans. The button icons use the same code points as the Switch icons, so the text needs no changes. The fonts are under the SIL Open Font License 1.1 (`resources-desktop/licenses`).
+
 ## Select the server
 
 At the first start, the app shows the server screen. The screen lists the Channels DVR servers that it finds on the local network with Bonjour. Select a server, or select "Enter Address" and type the address of the server, for example `192.0.2.10` or `dvr.local:9000`. The app adds `http://` and the port 8089 when they are not in the address.
@@ -104,7 +154,7 @@ On macOS, the search needs the Local Network permission. macOS asks for it the f
 The app saves the server in a JSON file:
 
 - Switch: `sdmc:/config/channels-switch/config.json`
-- macOS: `~/.config/channels-switch/config.json`
+- macOS and Linux: `~/.config/channels-switch/config.json`
 
 ```json
 {
@@ -229,8 +279,8 @@ Before a delete, the app asks for confirmation. Cancel has the focus. A deleted 
 
 GitHub Actions builds the app with `.github/workflows/build.yml`:
 
-- Each push and pull request runs the tests of the client library and builds the Switch NRO. The NRO and the zip are artifacts of the run.
-- A tag `v<version>` also makes a GitHub release with `channels-switch.nro` and `channels-switch.zip`.
+- Each push and pull request runs the tests of the client library, builds the Switch NRO and builds the Linux AppImage. The NRO, the zip and the AppImage are artifacts of the run.
+- A tag `v<version>` also makes a GitHub release with `channels-switch.nro`, `channels-switch.zip` and `channels-switch-x86_64.AppImage`.
 
 To make a release:
 

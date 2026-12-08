@@ -24,6 +24,7 @@
 #include "activity/player_activity.hpp"
 #include "app_config.hpp"
 #include "log_timing.hpp"
+#include "platform/profile.hpp"
 #include "ui/image_cache.hpp"
 #include "ui/style.hpp"
 #include "view/guide_grid.hpp"
@@ -161,6 +162,7 @@ int main(int argc, char* argv[])
     // The image workers and the async tasks also write to the log. Without the lock, two threads
     // can use the log file at the same time and crash in fflush.
     brls::Logger::setThreadSafeLogging(true);
+    channels_switch::platform::findResources();
 
     for (int i = 1; i < argc; i++) {
         if (std::strcmp(argv[i], "-d") == 0) {
@@ -185,12 +187,13 @@ int main(int argc, char* argv[])
     channels_switch::MpvPlayer::setOptions({config.hwdec, config.deinterlace, config.mpv_log_level, config.audio_channels});
     channels_switch::set_config(std::move(config));
 
+    channels_switch::platform::applyBeforeInit();
     if (!brls::Application::init()) {
         brls::Logger::error("Unable to init Borealis application");
         return EXIT_FAILURE;
     }
 
-    brls::Application::createWindow("main/title"_i18n);
+    brls::Application::createWindow(channels_switch::platform::text("title"));
 #ifdef __SWITCH__
     // In applet mode (from the album), the app has little memory and only 2 network sessions.
     if (brls::Application::getPlatform()->isApplicationMode()) {
