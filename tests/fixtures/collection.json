@@ -1,0 +1,6 @@
+{
+  "slug": "my-favorites",
+  "name": "My Favorites",
+  "ExtraValue": 7,
+  "items": ["2.2", "2", "not-in-guide"]
+}

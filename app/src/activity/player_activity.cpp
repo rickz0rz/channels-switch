@@ -15,6 +15,8 @@ namespace {
 
 constexpr brls::Time kOsdShowTimeUs = 5 * 1000 * 1000;
 constexpr brls::Time kTechnicalInfoRefreshUs = 500 * 1000;
+// The time that the prompt to skip a commercial break shows.
+constexpr brls::Time kSkipPromptUs = 10 * 1000 * 1000;
 constexpr double kSeekBackSeconds = 10;
 constexpr double kSeekForwardSeconds = 30;
 constexpr size_t kMaxSummary = 220;
@@ -102,10 +104,28 @@ PlayerView::PlayerView(PlayQueue queue)
         this->showOsd();
         return true;
     });
-    this->registerAction("main/player/options"_i18n, brls::BUTTON_X, [this](brls::View*) {
-        this->openOptions();
+    // The first + shows the OSD, which has a hint for +. A + while the OSD shows opens the
+    // options, as + does on the other screens. The OSD stays behind the menu.
+    this->registerAction("main/player/options"_i18n, brls::BUTTON_START, [this](brls::View*) {
+        bool osdShown = this->osdShown;
+        this->showOsd();
+        if (osdShown) {
+            this->openOptions();
+        }
         return true;
     });
+    this->registerAction(
+        "main/player/skip_commercial"_i18n, brls::BUTTON_X,
+        [this](brls::View*) {
+            if (brls::getCPUTimeUsec() < skipPromptHideTime) {
+                brls::Logger::info("Skip the commercial break to {:.0f} s", skipPromptEnd);
+                MpvPlayer::instance().seekAbsolute(skipPromptEnd);
+                lastPosition = skipPromptEnd;
+                skipPromptHideTime = 0;
+            }
+            return true;
+        },
+        true);
     // The navigation buttons include the D-pad and the left stick. An action on them also stops
     // Borealis from trying to move the focus.
     this->registerAction(
@@ -128,7 +148,8 @@ PlayerView::PlayerView(PlayQueue queue)
             return true;
         },
         true, true);
-    // Up selects the next channel in the list (a higher number), as on a TV remote.
+    // Up selects the next channel in the list (a higher number), as on a TV remote. Up and down
+    // only show the OSD for a recording.
     this->registerAction(
         "main/player/next"_i18n, brls::BUTTON_NAV_UP,
         [this](brls::View*) {
@@ -185,6 +206,7 @@ void PlayerView::play(size_t index)
     lastPosition = -1;
     savedPosition = item.startSeconds;
     ended = false;
+    skipPromptHideTime = 0;
     nextSaveTime = brls::getCPUTimeUsec() + kSaveIntervalUs;
     watchedSent = false;
     updateInfo();
@@ -193,8 +215,9 @@ void PlayerView::play(size_t index)
 
 void PlayerView::changeItem(int delta)
 {
-    // The list wraps around at each end.
-    if (queue.items.size() < 2) {
+    // The list wraps around at each end. Only live TV changes the item.
+    if (queue.items.size() < 2 || !queue.items[queue.index].live) {
+        showOsd();
         return;
     }
     int count = (int)queue.items.size();
@@ -227,6 +250,8 @@ void PlayerView::updateInfo()
     const auto& item = queue.items[queue.index];
     const channels::Airing* airing = currentAiring();
     shownAiringTime = airing ? airing->time : 0;
+    logo->setUrl(ImageCache::sized(item.logo, 300, 200));
+    logoPlate->setVisibility(item.logo.empty() ? brls::Visibility::GONE : brls::Visibility::VISIBLE);
 
     if (airing == nullptr) {
         image->setUrl(item.image);
@@ -399,7 +424,14 @@ void PlayerView::draw(NVGcontext* vg, float x, float y, float width, float heigh
     status->setText(statusText);
     status->setVisibility(statusText.empty() ? brls::Visibility::INVISIBLE : brls::Visibility::VISIBLE);
 
+    // While a menu such as the options covers the player, the OSD stays. It goes away some
+    // seconds after the menu closes.
+    auto stack = brls::Application::getActivitiesStack();
+    if (!stack.empty() && stack.back() != this->getParentActivity()) {
+        showOsd();
+    }
     bool osdVisible = brls::getCPUTimeUsec() < osdHideTime || player.paused() || !player.lastError().empty();
+    osdShown = osdVisible;
     auto osdVisibility = osdVisible ? brls::Visibility::VISIBLE : brls::Visibility::INVISIBLE;
     osdTop->setVisibility(osdVisibility);
     osdBottom->setVisibility(osdVisibility);
@@ -420,6 +452,42 @@ void PlayerView::draw(NVGcontext* vg, float x, float y, float width, float heigh
     if (showTechnicalInfo) {
         drawTechnicalInfo(vg, x + 40, y + 110);
     }
+    if (brls::getCPUTimeUsec() < skipPromptHideTime) {
+        // Above the bottom panel of the OSD when it shows.
+        float bottom = osdVisible ? osdBottom->getY() : y + height;
+        drawSkipPrompt(vg, x, y, width, bottom - y);
+    }
+}
+
+void PlayerView::drawSkipPrompt(NVGcontext* vg, float x, float y, float width, float height)
+{
+    constexpr float kMargin = 40;
+    constexpr float kPaddingX = 22;
+    constexpr float kHeight = 56;
+    std::string text = "\uE0E2  " + "main/player/skip_commercial"_i18n;
+    nvgFontFaceId(vg, brls::Application::getFont(brls::FONT_REGULAR));
+    nvgFontSize(vg, 22);
+    float bounds[4];
+    float textWidth = nvgTextBounds(vg, 0, 0, text.c_str(), nullptr, bounds);
+    float boxWidth = textWidth + 2 * kPaddingX;
+    float boxX = x + width - kMargin - boxWidth;
+    float boxY = y + height - kMargin / 2 - kHeight;
+
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, boxX, boxY, boxWidth, kHeight, 8);
+    nvgFillColor(vg, nvgRGBA(0, 0, 0, 200));
+    nvgFill(vg);
+
+    // A line at the bottom shows the time until the prompt goes away.
+    float remaining = (float)(skipPromptHideTime - brls::getCPUTimeUsec()) / kSkipPromptUs;
+    nvgBeginPath(vg);
+    nvgRect(vg, boxX + 8, boxY + kHeight - 6, (boxWidth - 16) * std::clamp(remaining, 0.0f, 1.0f), 3);
+    nvgFillColor(vg, style::progress());
+    nvgFill(vg);
+
+    nvgFillColor(vg, style::osdText());
+    nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+    nvgText(vg, boxX + kPaddingX, boxY + kHeight / 2 - 2, text.c_str(), nullptr);
 }
 
 void PlayerView::drawTechnicalInfo(NVGcontext* vg, float x, float y)
@@ -514,9 +582,6 @@ void PlayerView::skipCommercials()
     }
     double previous = lastPosition;
     lastPosition = position;
-    if (!commercialSkip) {
-        return;
-    }
     // Skip a break when normal playback goes into it, or when playback starts in it. A seek moves
     // more than 2 seconds, so the user can seek into a break to watch it.
     bool firstPosition = previous < 0;
@@ -527,14 +592,23 @@ void PlayerView::skipCommercials()
         }
         bool entered = playing && previous < start + 0.5;
         bool startedInside = firstPosition && item.startSeconds <= start + 0.5;
-        if (entered || startedInside) {
+        if (!(entered || startedInside)) {
+            return;
+        }
+        if (commercialSkip) {
             brls::Logger::info("Skip the commercial break from {:.0f} s to {:.0f} s", start, end);
             player.seekAbsolute(end);
             lastPosition = end;
             brls::Application::notify("main/player/skipped"_i18n);
+        } else {
+            // The other Channels apps show a prompt for some seconds. X skips the break.
+            skipPromptEnd = end;
+            skipPromptHideTime = brls::getCPUTimeUsec() + kSkipPromptUs;
         }
         return;
     }
+    // The prompt goes away when playback is not in its break.
+    skipPromptHideTime = 0;
 }
 
 PlayerActivity::PlayerActivity(PlayQueue queue)

@@ -138,6 +138,8 @@ struct GuideChannelInfo {
     std::string number;
     std::string name;
     std::string call_sign;
+    // A longer name. Only some sources, for example M3U sources, have it.
+    std::string title;
     std::string image;
     std::string station;
     bool hd = false;

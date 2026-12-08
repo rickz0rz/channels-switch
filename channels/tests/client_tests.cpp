@@ -167,6 +167,27 @@ TEST_CASE_FIXTURE(Fixture, "channel collections read the channel IDs in order")
     CHECK(collections[1].channel_ids.empty());
 }
 
+TEST_CASE_FIXTURE(Fixture, "a channel goes into a collection and out of it, and other values stay")
+{
+    auto added = client.set_collection_channel("my-favorites", "5", true);
+    CHECK(added.channel_ids == std::vector<std::string>{"2.2", "2", "not-in-guide", "5"});
+    auto removed = client.set_collection_channel("my-favorites", "2", false);
+    CHECK(removed.channel_ids == std::vector<std::string>{"2.2", "not-in-guide"});
+
+    REQUIRE(transport->requests.size() == 4);
+    CHECK(transport->requests[0] == "http://dvr.test:8089/dvr/collections/channels/my-favorites");
+    CHECK(transport->requests[1] == "PUT http://dvr.test:8089/dvr/collections/channels/my-favorites");
+    auto body = nlohmann::json::parse(transport->bodies[1]);
+    CHECK(body["name"] == "My Favorites");
+    CHECK(body["ExtraValue"] == 7);
+
+    // A channel that is in the collection already moves to the end, and is not there twice.
+    auto again = nlohmann::json::parse(parse::collection_with_channel(R"({"items":["a","b"]})", "a", true));
+    CHECK(again["items"] == nlohmann::json({"b", "a"}));
+    auto empty = nlohmann::json::parse(parse::collection_with_channel(R"({"items":null})", "a", true));
+    CHECK(empty["items"] == nlohmann::json({"a"}));
+}
+
 TEST_CASE_FIXTURE(Fixture, "recording rules read the series and the new-only filter")
 {
     auto rules = client.recording_rules();

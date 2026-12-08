@@ -18,7 +18,7 @@
     "technical_info": "Technical Info",
     "track": "Track",
     "no_audio": "There are no audio tracks in this stream.",
-    "hints": " Pause    Options    Back",
+    "hints": " Pause    Options    Back",
     "info": {
       "video": "Video",
       "size": "Size",
@@ -31,8 +31,7 @@
     },
     "skip_commercials": "Commercial Skip",
     "skipped": "Skipped Commercial",
-    "next_episode": "Next Episode",
-    "previous_episode": "Previous Episode"
+    "skip_commercial": "Skip Commercial"
   },
   "guide": {
     "loading": "Loading guide...",
@@ -47,13 +46,22 @@
     "no_data": "No Guide Data",
     "options": "Options",
     "change_server": "Change Server",
-    "exit": "Exit",
     "about": "About",
-    "add_favorite": "Add to Favorites: {}",
-    "remove_favorite": "Remove from Favorites: {}",
     "favorite_added": "Added {} to Favorites.",
     "favorite_removed": "Removed {} from Favorites.",
     "favorite_error": "Couldn't change Favorites on Channels DVR Server."
+  },
+  "channel": {
+    "add_favorite": "Add to Favorites",
+    "remove_favorite": "Remove from Favorites",
+    "is_favorite": "One of your Favorite Channels.",
+    "in_collections": "In Channel Collections: {}",
+    "collections": "Collections",
+    "add_to": "Add to {}",
+    "remove_from": "Remove from {}",
+    "added_to": "Added {} to {}.",
+    "removed_from": "Removed {} from {}.",
+    "collection_error": "Couldn't change the Channel Collection on Channels DVR Server."
   },
   "filter": {
     "title": "Filter",

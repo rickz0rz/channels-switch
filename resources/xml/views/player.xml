@@ -81,6 +81,25 @@
             height="135"
             marginRight="24" />
 
+        <!-- The plate has the color of the channel cells of the guide, so dark logos show. -->
+        <brls:Box
+            id="player/logo_plate"
+            width="170"
+            height="100"
+            padding="12"
+            marginRight="24"
+            cornerRadius="6"
+            backgroundColor="@theme/channels-switch/channel_cell">
+
+            <RemoteImage
+                id="player/logo"
+                width="auto"
+                height="auto"
+                grow="1"
+                fit="contain" />
+
+        </brls:Box>
+
         <brls:Box
             width="auto"
             height="auto"

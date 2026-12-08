@@ -180,4 +180,15 @@ std::vector<ChannelCollection> Client::channel_collections() const
     return parse::channel_collections(get("/dvr/collections/channels"));
 }
 
+ChannelCollection Client::set_collection_channel(const std::string& slug, const std::string& channel_id,
+                                                 bool include) const
+{
+    // The web UI sends the full collection with the new list of channels. Get the collection
+    // first, so that the request keeps the values that this client does not know.
+    std::string path = "/dvr/collections/channels/" + escape(slug);
+    std::string body = parse::collection_with_channel(get(path), channel_id, include);
+    send("PUT", path, body);
+    return parse::channel_collection(body);
+}
+
 }  // namespace channels

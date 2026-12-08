@@ -1,0 +1,89 @@
+<brls:Box
+    width="auto"
+    height="auto"
+    axis="row"
+    paddingLeft="60"
+    paddingRight="60"
+    paddingTop="60">
+
+    <brls:Box
+        width="480"
+        height="270"
+        padding="40"
+        cornerRadius="6"
+        backgroundColor="@theme/channels-switch/channel_cell">
+
+        <RemoteImage
+            id="channel/logo"
+            width="auto"
+            height="auto"
+            grow="1"
+            fit="contain" />
+
+    </brls:Box>
+
+    <brls:Box
+        width="auto"
+        height="auto"
+        grow="1"
+        axis="column"
+        marginLeft="40">
+
+        <brls:Label
+            id="channel/title"
+            width="auto"
+            height="auto"
+            fontSize="36"
+            text="" />
+
+        <brls:Label
+            id="channel/subtitle"
+            width="auto"
+            height="auto"
+            marginTop="10"
+            fontSize="20"
+            textColor="@theme/channels-switch/secondary_text"
+            text="" />
+
+        <brls:Label
+            id="channel/state"
+            width="auto"
+            height="auto"
+            marginTop="20"
+            fontSize="20"
+            text="" />
+
+        <brls:Box
+            width="auto"
+            height="auto"
+            axis="row"
+            marginTop="30">
+
+            <brls:Button
+                id="channel/watch"
+                width="230"
+                height="56"
+                style="primary"
+                text="@i18n/main/program/watch_channel" />
+
+            <brls:Button
+                id="channel/favorite"
+                width="270"
+                height="56"
+                marginLeft="16"
+                style="bordered"
+                text="" />
+
+            <brls:Button
+                id="channel/collections"
+                width="200"
+                height="56"
+                marginLeft="16"
+                style="bordered"
+                text="@i18n/main/channel/collections" />
+
+        </brls:Box>
+
+    </brls:Box>
+
+</brls:Box>

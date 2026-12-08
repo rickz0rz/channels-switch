@@ -103,6 +103,10 @@ public:
 
     // The channel collections that people made in the web UI of the server.
     std::vector<ChannelCollection> channel_collections() const;
+    // Adds a channel to a channel collection, or removes it from the collection. channel_id is
+    // GuideChannelInfo::id. Returns the changed collection.
+    ChannelCollection set_collection_channel(const std::string& slug, const std::string& channel_id,
+                                             bool include) const;
 
     // Stream URIs. These methods send no request.
     // The server tunes a tuner when the player opens a channel URI.

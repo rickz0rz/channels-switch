@@ -87,6 +87,8 @@ private:
     // Logs a line every 5 seconds while a load does not finish.
     void reportSlowLoad();
     void command(std::initializer_list<const char*> args);
+    // With captions on, selects a caption track when none is selected.
+    void selectCaptionTrack();
 
     static void onWakeup(void* self);
 

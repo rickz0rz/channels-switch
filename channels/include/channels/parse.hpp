@@ -25,6 +25,10 @@ RecordingJob recording_job(std::string_view json);
 std::vector<RecordingRule> recording_rules(std::string_view json);
 RecordingRule recording_rule(std::string_view json);
 std::vector<ChannelCollection> channel_collections(std::string_view json);
+ChannelCollection channel_collection(std::string_view json);
+// The collection JSON with the channel added to the end of its items, or removed from them. The
+// other values of the collection stay the same.
+std::string collection_with_channel(std::string_view collection_json, const std::string& channel_id, bool include);
 // The Favorite value of a channel of a source, as PUT .../toggle_favorite returns it.
 bool channel_favorite(std::string_view json);
 

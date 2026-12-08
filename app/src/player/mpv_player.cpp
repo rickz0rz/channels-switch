@@ -5,8 +5,15 @@
 #include <GLFW/glfw3.h>
 
 #include <clocale>
+#include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <string>
+
+#ifdef __SWITCH__
+#include <switch.h>
+#include <sys/stat.h>
+#endif
 
 #include "log_timing.hpp"
 
@@ -68,6 +75,76 @@ void logMessage(const mpv_event_log_message* msg)
     }
 }
 
+#ifdef __SWITCH__
+uint16_t readU16(const uint8_t* p) { return (uint16_t)(p[0] << 8 | p[1]); }
+uint32_t readU32(const uint8_t* p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
+
+// The family name (name ID 1) of a TrueType font, from its "name" table. Empty when not found.
+std::string fontFamily(const uint8_t* data, size_t size)
+{
+    if (size < 12) return "";
+    uint16_t tables = readU16(data + 4);
+    for (uint16_t i = 0; i < tables && 12 + (size_t)(i + 1) * 16 <= size; i++) {
+        const uint8_t* record = data + 12 + i * 16;
+        if (std::memcmp(record, "name", 4) != 0) continue;
+        size_t table = readU32(record + 8);
+        if (table + 6 > size) return "";
+        uint16_t count = readU16(data + table + 2);
+        size_t strings = table + readU16(data + table + 4);
+        for (uint16_t n = 0; n < count && table + 6 + (size_t)(n + 1) * 12 <= size; n++) {
+            const uint8_t* name = data + table + 6 + n * 12;
+            uint16_t platform = readU16(name), nameId = readU16(name + 6);
+            size_t length = readU16(name + 8), offset = strings + readU16(name + 10);
+            // Windows names are UTF-16BE. The family names of the system fonts are ASCII.
+            if (platform != 3 || nameId != 1 || offset + length > size) continue;
+            std::string family;
+            for (size_t k = 0; k + 1 < length; k += 2) {
+                if (data[offset + k] == 0) family += (char)data[offset + k + 1];
+            }
+            return family;
+        }
+        return "";
+    }
+    return "";
+}
+
+// libass on the Switch has no font provider, so captions have no font. Write the standard system
+// font to the SD card once, and give its folder to mpv.
+void setupCaptionFont(mpv_handle* mpv)
+{
+    PlFontData font;
+    Result rc = plGetSharedFontByType(&font, PlSharedFontType_Standard);
+    if (R_FAILED(rc)) {
+        brls::Logger::warning("mpv: no system font for captions: {:#x}", rc);
+        return;
+    }
+    const std::string dir = "sdmc:/config/channels-switch/fonts";
+    const std::string path = dir + "/system.ttf";
+    mkdir("sdmc:/config", 0777);
+    mkdir("sdmc:/config/channels-switch", 0777);
+    mkdir(dir.c_str(), 0777);
+    struct stat info {};
+    if (stat(path.c_str(), &info) != 0 || (size_t)info.st_size != font.size) {
+        FILE* file = std::fopen(path.c_str(), "wb");
+        bool written = file && std::fwrite(font.address, 1, font.size, file) == font.size;
+        if (file) std::fclose(file);
+        if (!written) {
+            brls::Logger::warning("mpv: cannot write the caption font to {}", path);
+            std::remove(path.c_str());
+            return;
+        }
+        brls::Logger::info("mpv: wrote the caption font to {} ({} bytes)", path, font.size);
+    }
+    std::string family = fontFamily(static_cast<const uint8_t*>(font.address), font.size);
+    brls::Logger::info("mpv: caption font \"{}\"", family);
+    setOption(mpv, "sub-font-provider", "none");
+    setOption(mpv, "sub-fonts-dir", dir);
+    if (!family.empty()) {
+        setOption(mpv, "sub-font", family);
+    }
+}
+#endif
+
 // Property identifiers for mpv_observe_property.
 enum PropertyId : uint64_t { kPause = 1, kTimePos, kDuration, kPausedForCache, kIdleActive };
 
@@ -113,6 +190,9 @@ void MpvPlayer::init()
     setOption(mpv, "network-timeout", "15");
     // Captions are off at start. The player view has a button to show them.
     setOption(mpv, "sub-visibility", "no");
+    // Make the track of the closed captions (EIA-608 in the video) when the file opens. Without
+    // it, the track comes later, when the first caption arrives, and mpv does not select it.
+    setOption(mpv, "sub-create-cc-track", "yes");
     setOption(mpv, "hwdec", g_options.hwdec.empty() ? kDefaultHwdec : g_options.hwdec);
     setOption(mpv, "deinterlace", g_options.deinterlace.empty() ? kDefaultDeinterlace : g_options.deinterlace);
     setOption(mpv, "audio-channels",
@@ -126,6 +206,7 @@ void MpvPlayer::init()
     setOption(mpv, "opengl-glfinish", "yes");
     setOption(mpv, "demuxer-max-bytes", "32MiB");
     setOption(mpv, "demuxer-max-back-bytes", "16MiB");
+    setupCaptionFont(mpv);
 #endif
 
     check(mpv_request_log_messages(mpv, g_options.logLevel.empty() ? "info" : g_options.logLevel.c_str()),
@@ -226,6 +307,7 @@ void MpvPlayer::processEvents()
             loading_ = false;
             brls::Logger::info("mpv: playing {}, {} ms after the load", videoInfo(),
                                (brls::getCPUTimeUsec() - loadStartUs_) / 1000);
+            selectCaptionTrack();
             event.fire(PlayerEvent::FileLoaded);
             break;
 
@@ -323,6 +405,31 @@ void MpvPlayer::toggleCaptions()
     captions_ = !captions_;
     int flag = captions_ ? 1 : 0;
     check(mpv_set_property_async(mpv, 0, "sub-visibility", MPV_FORMAT_FLAG, &flag), "set sub-visibility");
+    selectCaptionTrack();
+}
+
+void MpvPlayer::selectCaptionTrack()
+{
+    if (!mpv || !captions_) {
+        return;
+    }
+    auto subs = tracks("sub");
+    std::string names;
+    for (const auto& track : subs) {
+        names += (names.empty() ? "" : ", ") + std::to_string(track.id) + " " + track.codec +
+                 (track.selected ? " (selected)" : "");
+    }
+    brls::Logger::info("mpv: caption tracks: {}", names.empty() ? "none" : names);
+    if (subs.empty()) {
+        return;
+    }
+    for (const auto& track : subs) {
+        if (track.selected) {
+            return;
+        }
+    }
+    int64_t id = subs.front().id;
+    check(mpv_set_property_async(mpv, 0, "sid", MPV_FORMAT_INT64, &id), "set sid");
 }
 
 std::vector<Track> MpvPlayer::tracks(const std::string& type)

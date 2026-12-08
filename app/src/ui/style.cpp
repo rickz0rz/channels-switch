@@ -90,6 +90,7 @@ void applyTheme(ThemeChoice choice)
     theme.addColor("brls/list/listItem_value_color", p.light ? p.accent : p.channelCellFocused);
     theme.addColor("channels-switch/secondary_text", p.secondaryText);
     theme.addColor("channels-switch/recording", p.recording);
+    theme.addColor("channels-switch/channel_cell", p.channelCell);
     // The player panels are dark in each theme.
     theme.addColor("channels-switch/osd_text", osdText());
     theme.addColor("channels-switch/osd_secondary_text", nvgRGB(200, 200, 210));

@@ -1,8 +1,8 @@
 // The grid of the guide: one row for each channel, and the programs of the channel on a time line.
 //
 // The grid draws itself with NanoVG and moves its own focus. Borealis sees one focusable view.
-// The first column has the channel cells. Select one to watch the channel. The other cells are
-// programs. Select one to see its details.
+// The first column has the channel cells. Select one to see the details of the channel. The other
+// cells are programs. Select one to see its details.
 
 #pragma once
 
@@ -49,6 +49,7 @@ public:
 
     std::function<void()> onFocusChange;
     std::function<void(size_t row)> onWatch;
+    std::function<void(size_t row)> onChannel;
     std::function<void(size_t row, const channels::Airing& airing)> onDetails;
     // Called when the focus comes near the end of the loaded guide. The argument is that end.
     std::function<void(int64_t loadedUntil)> onNeedMore;

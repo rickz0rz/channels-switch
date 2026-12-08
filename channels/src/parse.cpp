@@ -1,6 +1,7 @@
 #include "channels/parse.hpp"
 
 #include <nlohmann/json.hpp>
+#include <stdexcept>
 
 namespace channels {
 
@@ -165,6 +166,7 @@ GuideChannel read_guide_channel(const json& j)
         g.channel.number = get<std::string>(c, "Number");
         g.channel.name = get<std::string>(c, "Name");
         g.channel.call_sign = get<std::string>(c, "CallSign");
+        g.channel.title = get<std::string>(c, "Title");
         g.channel.image = get<std::string>(c, "Image");
         g.channel.station = get<std::string>(c, "Station");
         g.channel.hd = get<bool>(c, "HD");
@@ -314,6 +316,30 @@ bool channel_favorite(std::string_view text)
 std::vector<ChannelCollection> channel_collections(std::string_view text)
 {
     return read_array<ChannelCollection>(text, read_collection);
+}
+
+ChannelCollection channel_collection(std::string_view text) { return read_collection(json::parse(text)); }
+
+std::string collection_with_channel(std::string_view text, const std::string& channel_id, bool include)
+{
+    auto j = json::parse(text);
+    if (!j.is_object()) {
+        throw std::runtime_error("The channel collection is not a JSON object");
+    }
+    json items = json::array();
+    auto old = j.find("items");
+    if (old != j.end() && old->is_array()) {
+        for (const auto& item : *old) {
+            if (!(item.is_string() && item.get<std::string>() == channel_id)) {
+                items.push_back(item);
+            }
+        }
+    }
+    if (include) {
+        items.push_back(channel_id);
+    }
+    j["items"] = std::move(items);
+    return j.dump();
 }
 
 std::vector<RecordingRule> recording_rules(std::string_view text) { return read_array<RecordingRule>(text, read_rule); }

@@ -69,6 +69,9 @@ public:
     RemoteImage();
     void setUrl(const std::string& url);
     void setCornerRadius(float radius) { cornerRadius = radius; }
+    // With contain, the image shows in full inside the view, for example a channel logo. Without
+    // it, the image fills the view. In XML: fit="contain" or fit="cover".
+    void setContain(bool value) { contain = value; }
     void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style,
               brls::FrameContext* ctx) override;
     static brls::View* create() { return new RemoteImage(); }
@@ -76,6 +79,7 @@ public:
 private:
     std::string url;
     float cornerRadius = 6;
+    bool contain = false;
 };
 
 // Draws a texture that fills the rectangle and keeps its aspect ratio ("cover").

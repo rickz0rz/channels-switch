@@ -86,9 +86,10 @@ std::vector<RecordedShow> makeUpcoming(std::vector<channels::RecordingJob> jobs)
     return result;
 }
 
-PlayItem makeItem(const channels::Client& client, const channels::Episode& episode)
+PlayItem makeItem(const channels::Client& client, const channels::Episode& episode, const std::string& logo)
 {
     PlayItem item;
+    item.logo = logo;
     item.title = episode.title;
     std::string numbers = shortSeasonEpisode(episode);
     std::vector<std::string> parts;
@@ -151,10 +152,10 @@ void RecordingsView::load()
     }
 
     ASYNC_RETAIN
-    bool needNames = channelNames.empty();
+    bool needNames = channelsByNumber.empty();
     brls::async([ASYNC_TOKEN, client, needNames]() {
         std::vector<RecordedShow> shows;
-        std::unordered_map<std::string, std::string> names;
+        std::unordered_map<std::string, channels::Channel> names;
         std::string error;
         try {
             shows = makeShows(client->shows(), client->episodes());
@@ -169,7 +170,7 @@ void RecordingsView::load()
                              std::make_move_iterator(upcoming.end()));
                 if (needNames) {
                     for (const auto& channel : client->channels()) {
-                        names.emplace(channel.number, channel.name);
+                        names.emplace(channel.number, channel);
                     }
                 }
             } catch (const std::exception& e) {
@@ -189,7 +190,7 @@ void RecordingsView::load()
             }
             brls::Logger::info("Recordings: {} shows", shows.size());
             if (!names.empty()) {
-                this->channelNames = std::move(names);
+                this->channelsByNumber = std::move(names);
             }
             this->status->setVisibility(brls::Visibility::GONE);
             this->list->setShows(std::move(shows));
@@ -280,14 +281,18 @@ void RecordingsView::play(size_t showIndex, size_t episodeIndex, bool fromStart)
     if (!client || showIndex >= shows.size()) {
         return;
     }
-    // The queue has all episodes of the show, so up and down go to the next and previous episode.
-    PlayQueue queue;
-    queue.index = episodeIndex;
-    for (const auto& episode : shows[showIndex].episodes) {
-        queue.items.push_back(makeItem(*client, episode));
+    const auto& episodes = shows[showIndex].episodes;
+    if (episodeIndex >= episodes.size()) {
+        return;
     }
-    if (fromStart && episodeIndex < queue.items.size()) {
-        queue.items[episodeIndex].startSeconds = 0;
+    // The queue has only this recording. Up and down do not change the recording, because a
+    // press by accident is too easy.
+    const auto& episode = episodes[episodeIndex];
+    auto known = channelsByNumber.find(episode.channel);
+    PlayQueue queue;
+    queue.items.push_back(makeItem(*client, episode, known != channelsByNumber.end() ? known->second.logo_url : ""));
+    if (fromStart) {
+        queue.items[0].startSeconds = 0;
     }
     // Show the new watch positions after the player closes. The save can end after this view
     // closes, so check that the view still exists.
@@ -306,17 +311,19 @@ void RecordingsView::showJob(const channels::RecordingJob& job)
     }
     channels::GuideChannelInfo channel;
     channel.number = job.airing->channel;
-    auto name = channelNames.find(channel.number);
-    if (name != channelNames.end()) {
-        channel.name = name->second;
+    auto known = channelsByNumber.find(channel.number);
+    if (known != channelsByNumber.end()) {
+        channel.name = known->second.name;
+        channel.image = known->second.logo_url;
     }
-    auto onWatch = [number = channel.number]() {
+    auto onWatch = [number = channel.number, logo = channel.image]() {
         auto client = channels_switch::client();
         if (!client) return;
         PlayQueue queue;
         PlayItem item;
         item.title = number;
         item.channelLabel = number;
+        item.logo = logo;
         item.url = client->channel_stream_url(number);
         item.live = true;
         queue.items.push_back(std::move(item));

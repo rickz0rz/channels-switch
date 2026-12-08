@@ -75,7 +75,7 @@ GuideGrid::GuideGrid()
         }
         const auto* airing = focusedAiring();
         if (airing == nullptr) {
-            if (onWatch) onWatch(focusRow);
+            if (onChannel) onChannel(focusRow);
         } else if (onDetails) {
             onDetails(focusRow, *airing);
         }

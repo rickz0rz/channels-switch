@@ -36,8 +36,9 @@ private:
 
     // Expires when the view is deleted. Callbacks that can come later check it.
     std::shared_ptr<bool> alive = std::make_shared<bool>(true);
-    // Channel names by number, for the program details of a job.
-    std::unordered_map<std::string, std::string> channelNames;
+    // The channels by number: the names for the program details of a job, and the logos for
+    // the player.
+    std::unordered_map<std::string, channels::Channel> channelsByNumber;
 
     BRLS_BIND(RemoteImage, image, "recordings/image");
     BRLS_BIND(brls::Label, title, "recordings/title");

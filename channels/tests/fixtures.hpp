@@ -53,6 +53,7 @@ public:
             {"/dvr/jobs", "jobs.json"},
             {"/dvr/rules", "rules.json"},
             {"/dvr/collections/channels", "collections.json"},
+            {"/dvr/collections/channels/my-favorites", "collection.json"},
         };
 
         auto route = routes.find(path);

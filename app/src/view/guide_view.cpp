@@ -7,6 +7,7 @@
 
 #include "channels/guide_filter.hpp"
 
+#include "activity/channel_activity.hpp"
 #include "activity/player_activity.hpp"
 #include "activity/program_activity.hpp"
 #include "app_config.hpp"
@@ -129,6 +130,7 @@ GuideView::GuideView()
 
     grid->onFocusChange = [this]() { updateHeader(); };
     grid->onWatch = [this](size_t row) { watch(row); };
+    grid->onChannel = [this](size_t row) { showChannel(row); };
     grid->onDetails = [this](size_t row, const channels::Airing& airing) { showDetails(row, airing); };
     grid->onNeedMore = [this](int64_t from) { loadMore(from); };
 
@@ -178,14 +180,7 @@ void GuideView::showOptions()
     std::vector<std::string> items;
     std::vector<std::function<void()>> actions;
     // The guide is the first screen, so it exists while the menu is open. A new screen opens after
-    // this menu closes.
-    const auto& rows = grid->getRows();
-    if (!rows.empty() && !rows[grid->focusedRowIndex()].channel.device_id.empty()) {
-        channels::GuideChannelInfo channel = rows[grid->focusedRowIndex()].channel;
-        std::string name = channel.number + " " + channel.name;
-        items.push_back(brls::getStr(channel.favorite ? "main/guide/remove_favorite" : "main/guide/add_favorite", name));
-        actions.push_back([this, channel]() { toggleFavorite(channel); });
-    }
+    // this menu closes. B on the guide exits the app, so the menu has no Exit item.
     items.push_back("main/guide/refresh"_i18n);
     actions.push_back([this]() { this->load(); });
     items.push_back(server);
@@ -194,8 +189,6 @@ void GuideView::showOptions()
     actions.push_back([]() { brls::sync([]() { showThemes(); }); });
     items.push_back("main/guide/about"_i18n);
     actions.push_back([]() { brls::sync([]() { style::pushScreen(new AboutActivity()); }); });
-    items.push_back("main/guide/exit"_i18n);
-    actions.push_back([]() { brls::Application::quit(); });
 
     auto* dropdown = new brls::Dropdown("main/guide/options"_i18n, items, [actions](int selected) {
         if (selected >= 0 && selected < (int)actions.size()) {
@@ -323,41 +316,48 @@ void GuideView::applyFilter(bool resetFocus)
     updateHeader();
 }
 
-void GuideView::toggleFavorite(const channels::GuideChannelInfo& channel)
+void GuideView::showChannel(size_t row)
 {
-    auto client = channels_switch::client();
-    if (!client) {
+    const auto& rows = grid->getRows();
+    if (row >= rows.size()) {
         return;
     }
-    std::string name = channel.number + " " + channel.name;
-    ASYNC_RETAIN
-    brls::async([ASYNC_TOKEN, client, channel, name]() {
-        bool favorite = false;
-        std::string error;
-        try {
-            favorite = client->toggle_favorite(channel.device_id, channel.number);
-        } catch (const std::exception& e) {
-            error = e.what();
-        }
-        brls::sync([ASYNC_TOKEN, channel, name, favorite, error]() {
-            ASYNC_RELEASE
-            if (!error.empty()) {
-                brls::Logger::error("Cannot change the favorite of {}: {}", name, error);
-                brls::Application::notify("main/guide/favorite_error"_i18n);
+    // The guide is the first screen, so it exists while the channel screen is open.
+    ChannelCallbacks callbacks;
+    // A change of the favorites or the collections can change the rows. Find the row again.
+    callbacks.onWatch = [this, number = rows[row].channel.number, device = rows[row].channel.device_id]() {
+        const auto& current = this->grid->getRows();
+        for (size_t i = 0; i < current.size(); i++) {
+            if (current[i].channel.number == number && current[i].channel.device_id == device) {
+                this->watch(i);
                 return;
             }
-            brls::Logger::info("Favorite of {}: {}", name, favorite);
-            for (auto& row : this->allRows) {
-                if (row.channel.device_id == channel.device_id && row.channel.number == channel.number) {
-                    row.channel.favorite = favorite;
-                }
+        }
+        // The filter does not show the channel now. Play it alone.
+        for (size_t i = 0; i < this->allRows.size(); i++) {
+            if (this->allRows[i].channel.number == number && this->allRows[i].channel.device_id == device) {
+                brls::Application::pushActivity(new PlayerActivity(makeLiveQueue({this->allRows[i]}, 0)),
+                                                brls::TransitionAnimation::NONE);
+                return;
             }
-            // On the Favorite Channels filter, a channel that is not a favorite goes away.
-            this->applyFilter(false);
-            brls::Application::notify(
-                brls::getStr(favorite ? "main/guide/favorite_added" : "main/guide/favorite_removed", name));
-        });
-    });
+        }
+    };
+    callbacks.onFavoriteChanged = [this](const channels::GuideChannelInfo& channel, bool favorite) {
+        for (auto& item : this->allRows) {
+            if (item.channel.device_id == channel.device_id && item.channel.number == channel.number) {
+                item.channel.favorite = favorite;
+            }
+        }
+        // On the Favorite Channels filter, a channel that is not a favorite goes away.
+        this->applyFilter(false);
+    };
+    callbacks.onCollectionChanged = [this](const channels::ChannelCollection& changed) {
+        for (auto& collection : this->collections) {
+            if (collection.slug == changed.slug) collection = changed;
+        }
+        this->applyFilter(false);
+    };
+    style::pushScreen(new ChannelActivity(rows[row].channel, collections, std::move(callbacks)));
 }
 
 void GuideView::showMessage(const std::string& text)

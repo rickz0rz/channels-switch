@@ -206,7 +206,11 @@ void ImageCache::evict()
     }
 }
 
-RemoteImage::RemoteImage() { this->setFocusable(false); }
+RemoteImage::RemoteImage()
+{
+    this->setFocusable(false);
+    this->registerStringXMLAttribute("fit", [this](std::string value) { this->setContain(value == "contain"); });
+}
 
 void RemoteImage::setUrl(const std::string& value) { url = value; }
 
@@ -214,7 +218,9 @@ void RemoteImage::draw(NVGcontext* vg, float x, float y, float width, float heig
                        brls::FrameContext* ctx)
 {
     int texture = ImageCache::instance().texture(url);
-    if (texture) {
+    if (texture && contain) {
+        drawImageContain(vg, texture, x, y, width, height, getAlpha());
+    } else if (texture) {
         drawImageCover(vg, texture, x, y, width, height, cornerRadius, getAlpha());
     }
 }
