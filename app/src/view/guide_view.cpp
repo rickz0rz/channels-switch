@@ -11,6 +11,7 @@
 #include "activity/player_activity.hpp"
 #include "activity/program_activity.hpp"
 #include "app_config.hpp"
+#include "ui/disk_cache.hpp"
 #include "ui/style.hpp"
 #include "view/recordings_view.hpp"
 #include "view/about_view.hpp"
@@ -187,6 +188,14 @@ void GuideView::showOptions()
     actions.push_back([]() { brls::sync([]() { style::pushScreen(new ServerActivity(false)); }); });
     items.push_back(theme);
     actions.push_back([]() { brls::sync([]() { showThemes(); }); });
+    items.push_back("main/guide/clear_cache"_i18n);
+    actions.push_back([]() {
+        // Deleting many files on the SD card takes time. A thread deletes them.
+        brls::async([]() {
+            DiskCache::instance().clear();
+            brls::sync([]() { brls::Application::notify("main/guide/cache_cleared"_i18n); });
+        });
+    });
     items.push_back("main/guide/about"_i18n);
     actions.push_back([]() { brls::sync([]() { style::pushScreen(new AboutActivity()); }); });
 

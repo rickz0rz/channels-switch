@@ -45,6 +45,8 @@
     "no_data": "No Guide Data",
     "options": "Options",
     "change_server": "Change Server",
+    "clear_cache": "Clear Image Cache",
+    "cache_cleared": "Cleared the image cache.",
     "about": "About",
     "favorite_added": "Added {} to Favorites.",
     "favorite_removed": "Removed {} from Favorites.",

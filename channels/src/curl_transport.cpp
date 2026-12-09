@@ -28,7 +28,9 @@ struct CurlHandle {
 
 }  // namespace
 
-CurlTransport::CurlTransport()
+std::string CurlTransport::default_user_agent = "channels-switch";
+
+CurlTransport::CurlTransport() : user_agent(default_user_agent)
 {
     // curl_global_init is not thread-safe. Do it one time only.
     static std::once_flag once;
@@ -68,6 +70,9 @@ HttpResponse CurlTransport::send(const std::string& method, const std::string& u
     // Signals do not work with threads, and the Switch has no signals.
     curl_easy_setopt(curl.handle, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(curl.handle, CURLOPT_FOLLOWLOCATION, 1L);
+    if (!user_agent.empty()) {
+        curl_easy_setopt(curl.handle, CURLOPT_USERAGENT, user_agent.c_str());
+    }
     if (cancel) {
         curl_easy_setopt(curl.handle, CURLOPT_NOPROGRESS, 0L);
         curl_easy_setopt(curl.handle, CURLOPT_XFERINFOFUNCTION, check_cancel);

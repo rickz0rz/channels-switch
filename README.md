@@ -181,6 +181,20 @@ Other arguments:
 | `-v` | Show the Borealis debug view. |
 | `-p <url>` | Open the player with this stream at start. |
 
+## Image cache
+
+The app keeps the channel logos and the program images on the disk. Thus the next start does not download them again.
+
+- Switch: `sdmc:/switch/channels-switch/cache/images`
+- macOS: `~/Library/Caches/channels-switch/images`
+- Linux: `$XDG_CACHE_HOME/channels-switch/images`, or `~/.cache/channels-switch/images`
+
+The app keeps each image at the size that it shows. It makes a large image smaller before it keeps it, for example a custom channel logo from another server.
+
+A Gracenote image stays in the cache until the cache is full. A new Gracenote image gets a new URL, so a file in the cache does not become incorrect. An image from another server can change, so the app downloads it again after 7 days. When the download fails, the app shows the old image.
+
+When the files use more than 100 MB, the app deletes the oldest files at start. To delete all the files, press + in the guide and select "Clear Image Cache".
+
 ## Controls
 
 On macOS, use these keys for the buttons of the Switch. A game controller also works.

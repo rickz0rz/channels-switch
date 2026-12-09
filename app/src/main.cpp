@@ -23,6 +23,7 @@
 #include "activity/main_activity.hpp"
 #include "activity/player_activity.hpp"
 #include "app_config.hpp"
+#include "channels/http.hpp"
 #include "log_timing.hpp"
 #include "platform/profile.hpp"
 #include "ui/image_cache.hpp"
@@ -163,6 +164,7 @@ int main(int argc, char* argv[])
     // can use the log file at the same time and crash in fflush.
     brls::Logger::setThreadSafeLogging(true);
     channels_switch::platform::findResources();
+    channels::CurlTransport::default_user_agent = "channels-switch/" APP_VERSION;
 
     for (int i = 1; i < argc; i++) {
         if (std::strcmp(argv[i], "-d") == 0) {

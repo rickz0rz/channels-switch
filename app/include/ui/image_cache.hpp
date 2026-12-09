@@ -19,6 +19,13 @@
 
 namespace channels_switch {
 
+// The decoded pixels of an image, 4 bytes (RGBA) for each pixel.
+struct ImagePixels {
+    int width = 0;
+    int height = 0;
+    std::vector<unsigned char> rgba;
+};
+
 class ImageCache {
 public:
     static ImageCache& instance();
@@ -28,7 +35,9 @@ public:
     int texture(const std::string& url);
 
     // The URL with plain HTTP and the given size. The guide images come from a server that accepts
-    // "w" and "h" values. Plain HTTP removes the need for TLS certificates on the Switch.
+    // "w" and "h" values. Plain HTTP removes the need for TLS certificates on the Switch. The size
+    // also goes in a "#fit=WxH" fragment. The cache makes a larger image smaller, for example a
+    // custom channel logo from another server.
     static std::string sized(const std::string& url, int width, int height);
 
     // Stops new downloads while true. The player pauses them while a stream opens: on the Switch,

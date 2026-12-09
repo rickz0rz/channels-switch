@@ -46,6 +46,12 @@ public:
     long timeout_seconds = 60;
     // When this flag becomes true, a request that runs stops soon with TransportError.
     const std::atomic<bool>* cancel = nullptr;
+    // The User-Agent header. Some image servers, for example Wikimedia, refuse a request without
+    // one. A new transport gets the value of default_user_agent.
+    std::string user_agent;
+
+    // Set this before the first transport is made, for example to "channels-switch/1.0.0".
+    static std::string default_user_agent;
 };
 
 }  // namespace channels
