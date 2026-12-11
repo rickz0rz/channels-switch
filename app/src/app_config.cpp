@@ -44,6 +44,7 @@ void read_config_file(AppConfig& result)
         result.audio_channels = json.value("audio_channels", "");
         result.theme = json.value("theme", "");
         result.guide_filter = json.value("guide_filter", "");
+        result.caption_style = json.value("caption_style", "");
     } catch (const std::exception& error) {
         brls::Logger::error("Cannot read {}: {}", result.config_path, error.what());
     }
@@ -157,6 +158,16 @@ bool save_theme(const std::string& theme)
 {
     g_config.theme = theme;
     bool saved = save_values(g_config.config_path, [&](nlohmann::json& json) { json["theme"] = theme; });
+    if (!saved) {
+        brls::Logger::error("Cannot write {}", g_config.config_path);
+    }
+    return saved;
+}
+
+bool save_caption_style(const std::string& style)
+{
+    g_config.caption_style = style;
+    bool saved = save_values(g_config.config_path, [&](nlohmann::json& json) { json["caption_style"] = style; });
     if (!saved) {
         brls::Logger::error("Cannot write {}", g_config.config_path);
     }

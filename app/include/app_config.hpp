@@ -37,6 +37,9 @@ struct AppConfig {
     // The channel filter of the guide: a channels::filter_id value such as "hd", or
     // "collection:<slug>" for a channel collection. Empty means all channels.
     std::string guide_filter;
+    // The style of the captions: "outline" (the default, text with a black outline) or
+    // "background" (text on black boxes, as on a TV).
+    std::string caption_style;
 };
 
 // Reads the configuration. The first source that has a server URL wins:
@@ -63,6 +66,8 @@ brls::VoidEvent* server_changed();
 bool save_theme(const std::string& theme);
 // Writes the channel filter of the guide to the configuration file.
 bool save_guide_filter(const std::string& filter);
+// Writes the caption style to the configuration file.
+bool save_caption_style(const std::string& style);
 
 const AppConfig& config();
 void set_config(AppConfig config);

@@ -338,6 +338,8 @@ void PlayerView::openOptions()
     }
     std::vector<std::string> items = {
         "main/player/captions"_i18n + ": " + (player.captions() ? "main/player/on"_i18n : "main/player/off"_i18n),
+        "main/player/caption_style"_i18n + ": " +
+            (player.captionBackground() ? "main/player/caption_background"_i18n : "main/player/caption_outline"_i18n),
         audio,
         "main/player/technical_info"_i18n + ": " + (showTechnicalInfo ? "main/player/on"_i18n : "main/player/off"_i18n),
     };
@@ -350,15 +352,21 @@ void PlayerView::openOptions()
         case 0:
             MpvPlayer::instance().toggleCaptions();
             break;
-        case 1:
+        case 1: {
+            bool background = !MpvPlayer::instance().captionBackground();
+            MpvPlayer::instance().setCaptionBackground(background);
+            channels_switch::save_caption_style(background ? "background" : "outline");
+            break;
+        }
+        case 2:
             // Open the list of tracks after this menu closes.
             brls::sync([this]() { this->openAudioTracks(); });
             break;
-        case 2:
+        case 3:
             showTechnicalInfo = !showTechnicalInfo;
             technicalInfoTime = 0;
             break;
-        case 3:
+        case 4:
             commercialSkip = !commercialSkip;
             break;
         default:

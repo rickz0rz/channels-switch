@@ -24,6 +24,8 @@ struct PlayerOptions {
     std::string logLevel;
     // The mpv audio-channels value. An empty value selects the default of the platform.
     std::string audioChannels;
+    // True shows the captions on black boxes. False shows them with a black outline.
+    bool captionBackground = false;
 };
 
 struct Track {
@@ -60,6 +62,9 @@ public:
     // A property as mpv shows it on its OSD, for example "12 Mbps". Empty when not available.
     std::string displayProperty(const char* name);
     bool captions() const { return captions_; }
+    // Shows the captions on black boxes (true) or with a black outline (false).
+    void setCaptionBackground(bool background);
+    bool captionBackground() const { return captionBackground_; }
     void seekRelative(double seconds);
     void seekAbsolute(double seconds);
 
@@ -97,6 +102,7 @@ private:
 
     bool paused_ = false;
     bool captions_ = false;
+    bool captionBackground_ = false;
     bool idle_ = true;
     bool buffering_ = false;
     double position_ = 0;

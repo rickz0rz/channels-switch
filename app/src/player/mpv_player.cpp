@@ -81,6 +81,25 @@ void setupCaptionFont(mpv_handle* mpv)
     setOption(mpv, "sub-font-size", "30");
 }
 
+// The values of the two caption styles. "opaque-box" draws a black box behind each line, as a TV
+// does. The outline size is the space around the text in the box.
+void applyCaptionStyle(mpv_handle* mpv, bool background, bool running)
+{
+    const char* values[][2] = {
+        {"sub-border-style", background ? "opaque-box" : "outline-and-shadow"},
+        {"sub-outline-size", background ? "4" : "1.65"},
+        {"sub-outline-color", "#000000"},
+        {"sub-shadow-offset", "0"},
+    };
+    for (const auto& [name, value] : values) {
+        if (running) {
+            check(mpv_set_property_string(mpv, name, value), name);
+        } else {
+            setOption(mpv, name, value);
+        }
+    }
+}
+
 // Property identifiers for mpv_observe_property.
 enum PropertyId : uint64_t { kPause = 1, kTimePos, kDuration, kPausedForCache, kIdleActive };
 
@@ -144,6 +163,8 @@ void MpvPlayer::init()
     setOption(mpv, "demuxer-max-back-bytes", "16MiB");
 #endif
     setupCaptionFont(mpv);
+    captionBackground_ = g_options.captionBackground;
+    applyCaptionStyle(mpv, captionBackground_, false);
 
     check(mpv_request_log_messages(mpv, g_options.logLevel.empty() ? "info" : g_options.logLevel.c_str()),
           "request log messages");
@@ -342,6 +363,16 @@ void MpvPlayer::toggleCaptions()
     int flag = captions_ ? 1 : 0;
     check(mpv_set_property_async(mpv, 0, "sub-visibility", MPV_FORMAT_FLAG, &flag), "set sub-visibility");
     selectCaptionTrack();
+}
+
+void MpvPlayer::setCaptionBackground(bool background)
+{
+    captionBackground_ = background;
+    // The next start of mpv uses the new style too.
+    g_options.captionBackground = background;
+    if (mpv) {
+        applyCaptionStyle(mpv, background, true);
+    }
 }
 
 void MpvPlayer::selectCaptionTrack()

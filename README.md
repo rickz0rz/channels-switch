@@ -166,12 +166,13 @@ The app saves the server in a JSON file:
 }
 ```
 
-The app writes `server_url`, `server_name`, `theme` and `guide_filter`. When it writes them, it keeps the other values. The other values are optional.
+The app writes `server_url`, `server_name`, `theme`, `guide_filter` and `caption_style`. When it writes them, it keeps the other values. The other values are optional.
 
 The theme is `purple` (the default), `dark`, `light` or `system`. With `system`, the app uses the dark or the light theme of the Switch or of macOS, as the setting is when the app starts. To change the theme in the app, press + in the guide and select "Theme". The player always has dark panels, because they show on the video.
 
 On macOS, the `-s <url>` argument and the `CHANNELS_SWITCH_SERVER` environment variable replace the saved server for one run. They do not change the file.
 
+  "caption_style": "outline",
 Other arguments:
 
 | Argument | Function |
@@ -276,7 +277,7 @@ In the player:
 |---|---|
 | A | Pause or continue. |
 | B | Close the player. |
-| + | Show the time bar and the program information. Press + again to open the options: captions, audio track, technical info and the commercial skip. |
+| + | Show the time bar and the program information. Press + again to open the options: captions, caption style, audio track, technical info and the commercial skip. |
 | X | Skip the commercial break, while the prompt shows. |
 | Up, down | Go to the next or the previous channel. For a recording, show the time bar. |
 | Left, right | Go back 10 seconds or forward 30 seconds. This works only for recordings. |
@@ -292,6 +293,8 @@ Before a delete, the app asks for confirmation. Cancel has the focus. A deleted 
 ## Builds and releases
 
 GitHub Actions builds the app with `.github/workflows/build.yml`:
+
+The caption style is "Outline" (white text with a black outline, the default) or "Background" (white text on a black box for each line, as on a TV). The app keeps the style in `caption_style` (`outline` or `background`).
 
 - Each push and pull request runs the tests of the client library, builds the Switch NRO and builds the Linux AppImage. The NRO, the zip and the AppImage are artifacts of the run.
 - A tag `v<version>` also makes a GitHub release with `channels-switch.nro`, `channels-switch.zip` and `channels-switch-x86_64.AppImage`.

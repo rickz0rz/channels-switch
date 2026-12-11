@@ -186,7 +186,8 @@ int main(int argc, char* argv[])
     } else {
         brls::Logger::warning("No server URL. Searched: {}", config.config_path);
     }
-    channels_switch::MpvPlayer::setOptions({config.hwdec, config.deinterlace, config.mpv_log_level, config.audio_channels});
+    channels_switch::MpvPlayer::setOptions({config.hwdec, config.deinterlace, config.mpv_log_level, config.audio_channels,
+                                            config.caption_style == "background"});
     channels_switch::set_config(std::move(config));
 
     channels_switch::platform::applyBeforeInit();
