@@ -106,10 +106,10 @@ jobs:
         uses: actions/cache@v6
         with:
           path: build-deps/linux-x86_64
-          key: linux-deps-x86_64-${{ hashFiles('scripts/build-linux-deps.sh', 'patches/ffmpeg/*.patch', 'packaging/linux/Dockerfile') }}
+          key: linux-deps-x86_64-${{ hashFiles('scripts/build-desktop-deps.sh', 'patches/ffmpeg/*.patch', 'packaging/linux/Dockerfile') }}
 
       - name: Build the Linux libraries
-        run: docker run --rm -v "$PWD":/src -w /src channels-switch-linux scripts/build-linux-deps.sh
+        run: docker run --rm -v "$PWD":/src -w /src channels-switch-linux scripts/build-desktop-deps.sh
 
       - name: Build the AppImage
         run: docker run --rm -v "$PWD":/src -w /src channels-switch-linux packaging/linux/make-appimage.sh

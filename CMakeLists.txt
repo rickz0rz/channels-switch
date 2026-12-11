@@ -94,8 +94,26 @@ if (PLATFORM_SWITCH)
         message(STATUS "FFmpeg: ${SWITCH_FFMPEG_DIR}")
     endif ()
 else ()
-    find_path(MPV_INCLUDE mpv/client.h REQUIRED)
-    find_library(MPV_LINK mpv REQUIRED)
+    # scripts/build-desktop-deps.sh builds libmpv with the patched FFmpeg into build-deps/<os>-<arch>.
+    # When that folder exists, the app uses it in place of the libmpv of the system.
+    if (CMAKE_HOST_APPLE)
+        set(DESKTOP_DEPS_OS macos)
+    else ()
+        set(DESKTOP_DEPS_OS linux)
+    endif ()
+    set(DESKTOP_DEPS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/build-deps/${DESKTOP_DEPS_OS}-${CMAKE_HOST_SYSTEM_PROCESSOR}
+        CACHE PATH "The libraries that scripts/build-desktop-deps.sh builds")
+    if (EXISTS ${DESKTOP_DEPS_DIR}/include/mpv/client.h)
+        find_path(MPV_INCLUDE mpv/client.h PATHS ${DESKTOP_DEPS_DIR}/include NO_DEFAULT_PATH REQUIRED)
+        find_library(MPV_LINK mpv PATHS ${DESKTOP_DEPS_DIR}/lib NO_DEFAULT_PATH REQUIRED)
+        message(STATUS "libmpv: ${DESKTOP_DEPS_DIR}")
+    else ()
+        find_path(MPV_INCLUDE mpv/client.h REQUIRED)
+        find_library(MPV_LINK mpv REQUIRED)
+        message(WARNING "The app uses the libmpv of the system: ${MPV_LINK}. Its FFmpeg does not have "
+            "the patches in patches/ffmpeg, so the captions of some channels show as broken text. "
+            "Run scripts/build-desktop-deps.sh to build libmpv with the patched FFmpeg.")
+    endif ()
 endif ()
 
 file(GLOB_RECURSE APP_SRC CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/app/src/*.cpp)

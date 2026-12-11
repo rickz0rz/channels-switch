@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds the app for Linux and makes an AppImage.
 #
-# Run it in the container of packaging/linux/Dockerfile, after scripts/build-linux-deps.sh:
+# Run it in the container of packaging/linux/Dockerfile, after scripts/build-desktop-deps.sh:
 #   docker run --rm -v "$PWD":/src -w /src channels-switch-linux packaging/linux/make-appimage.sh
 #
 # Output: build_linux/channels-switch-<arch>.AppImage
@@ -27,7 +27,7 @@ case "$ARCH" in
 esac
 
 if [ ! -f "$DEPS/lib/libmpv.so" ]; then
-    echo "There is no libmpv in $DEPS. Run scripts/build-linux-deps.sh first." >&2
+    echo "There is no libmpv in $DEPS. Run scripts/build-desktop-deps.sh first." >&2
     exit 1
 fi
 

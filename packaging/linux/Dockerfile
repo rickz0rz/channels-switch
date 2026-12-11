@@ -2,7 +2,7 @@
 # runs on newer distributions, for example SteamOS.
 #
 #   docker build -t channels-switch-linux packaging/linux
-#   docker run --rm -v "$PWD":/src -w /src channels-switch-linux scripts/build-linux-deps.sh
+#   docker run --rm -v "$PWD":/src -w /src channels-switch-linux scripts/build-desktop-deps.sh
 
 FROM ubuntu:22.04
 ENV DEBIAN_FRONTEND=noninteractive

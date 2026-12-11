@@ -1,23 +1,33 @@
 #!/bin/bash
-# Builds FFmpeg, libplacebo and libmpv for the Linux build of the app.
+# Builds FFmpeg, libplacebo and libmpv for the desktop builds of the app (Linux and macOS).
 #
 # FFmpeg gets the patches in patches/ffmpeg, the same patches as the Switch build. The FFmpeg of a
-# Linux distribution does not have them, and then the captions of some channels show as broken text.
-# mpv needs a newer libplacebo than most distributions have, so the script builds it too.
+# Linux distribution or of Homebrew does not have them, and then the captions of some channels show
+# as broken text. mpv needs a newer libplacebo than most distributions have, so the script builds it
+# too.
 #
-# Usage: scripts/build-linux-deps.sh
-# Output: build-deps/linux-<arch> (include, lib, lib/pkgconfig)
+# Usage: scripts/build-desktop-deps.sh
+# Output: build-deps/linux-<arch> or build-deps/macos-<arch> (include, lib, lib/pkgconfig)
 #
-# The script needs meson 1.3 or newer, ninja, nasm, git and the -dev packages of the libraries
-# that mpv uses (see packaging/linux/Dockerfile). It does nothing when the output is up to date
-# with this script and the patches.
+# The script needs meson 1.3 or newer, ninja, git and the libraries that mpv uses.
+#   Linux: also nasm and the -dev packages in packaging/linux/Dockerfile.
+#   macOS: Homebrew with libass ("brew install meson ninja libass").
+# It does nothing when the output is up to date with this script and the patches.
 
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DEPS="$ROOT/build-deps"
-PREFIX="$DEPS/linux-$(uname -m)"
-WORK="$DEPS/linux-src-$(uname -m)"
+case "$(uname -s)" in
+Linux) OS=linux ;;
+Darwin) OS=macos ;;
+*)
+    echo "This script builds for Linux and macOS only." >&2
+    exit 1
+    ;;
+esac
+PREFIX="$DEPS/$OS-$(uname -m)"
+WORK="$DEPS/$OS-src-$(uname -m)"
 
 FFMPEG_VERSION=7.1
 FFMPEG_SHA256=40973d44970dbc83ef302b0609f2e74982be2d85916dd2ee7472d30678a7abe6
@@ -33,7 +43,7 @@ sha256() {
 # The stamp records the inputs of the build. A change of the script or a patch makes a new build.
 STAMP_TEXT=$(cat "$0" "$ROOT"/patches/ffmpeg/*.patch | (command -v sha256sum >/dev/null && sha256sum || shasum -a 256) | cut -d' ' -f1)
 if [ -f "$PREFIX/.stamp" ] && [ "$(cat "$PREFIX/.stamp")" = "$STAMP_TEXT" ]; then
-    echo "The Linux libraries are up to date: $PREFIX"
+    echo "The libraries are up to date: $PREFIX"
     exit 0
 fi
 
@@ -50,7 +60,9 @@ clone() {
 
 mkdir -p "$WORK"
 rm -rf "$PREFIX"
-export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
+# The libraries of this build come before the libraries of the system, for example the FFmpeg of
+# Homebrew.
+export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 JOBS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
 
 # FFmpeg, with the patches of this project.
@@ -73,10 +85,15 @@ tar -xJf "$TARBALL" -C "$WORK"
         patch -Np1 -i "$file"
     done
     # The app plays streams. It does not encode or write files, and it does not need the programs.
+    # On Linux, VA-API decodes the video. On macOS, VideoToolbox does, and FFmpeg finds it.
+    platform_options=()
+    if [ "$OS" = linux ]; then
+        platform_options=(--enable-vaapi)
+    fi
     ./configure --prefix="$PREFIX" --enable-gpl --enable-shared --disable-static \
         --disable-programs --disable-doc --disable-debug \
         --disable-encoders --disable-muxers --disable-outdevs --disable-indevs \
-        --enable-vaapi
+        ${platform_options[@]+"${platform_options[@]}"}
     make -j"$JOBS"
     make install
 )
@@ -90,7 +107,13 @@ meson setup "$WORK/libplacebo/build" "$WORK/libplacebo" --prefix="$PREFIX" --lib
 meson install -C "$WORK/libplacebo/build"
 
 # libmpv. The app uses the render API of libmpv, so mpv needs no window, no player program and
-# no scripts.
+# no scripts. On macOS, the Cocoa code of mpv needs its Swift part, and the Swift part needs Vulkan.
+# Without Cocoa, the macOS build decodes in software. That is sufficient for a test build.
+if [ "$OS" = linux ]; then
+    mpv_options=(-Dpulse=enabled -Dalsa=enabled -Dvaapi=enabled)
+else
+    mpv_options=(-Dcoreaudio=enabled -Dcocoa=disabled -Dswift-build=disabled)
+fi
 clone https://github.com/mpv-player/mpv.git "$MPV_TAG" "$MPV_COMMIT" "$WORK/mpv"
 meson setup "$WORK/mpv/build" "$WORK/mpv" --prefix="$PREFIX" --libdir=lib --buildtype=release \
     -Dlibmpv=true -Dcplayer=false -Dtests=false -Dfuzzers=false -Dbuild-date=false \
@@ -99,8 +122,8 @@ meson setup "$WORK/mpv/build" "$WORK/mpv" --prefix="$PREFIX" --libdir=lib --buil
     -Drubberband=disabled -Dvapoursynth=disabled -Dvulkan=disabled -Dshaderc=disabled -Dspirv-cross=disabled \
     -Dsdl2-audio=disabled -Dsdl2-video=disabled -Dsdl2-gamepad=disabled \
     -Dmanpage-build=disabled -Dhtml-build=disabled -Dpdf-build=disabled \
-    -Dpulse=enabled -Dalsa=enabled -Dvaapi=enabled
+    "${mpv_options[@]}"
 meson install -C "$WORK/mpv/build"
 
 echo "$STAMP_TEXT" >"$PREFIX/.stamp"
-echo "Linux libraries: $PREFIX"
+echo "Libraries: $PREFIX"

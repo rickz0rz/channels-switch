@@ -45,11 +45,19 @@ git submodule update --init --recursive --depth 1
 
 ## Build for macOS
 
-Install mpv first:
+Install the tools and the libraries that mpv uses:
 
 ```sh
-brew install mpv
+brew install meson ninja libass
 ```
+
+Build FFmpeg, libplacebo and libmpv. FFmpeg gets the patches in `patches/ffmpeg`, the same as in the Switch build. The build takes some minutes. The result goes to `build-deps/macos-<arch>`. The script does nothing when the result is up to date.
+
+```sh
+scripts/build-desktop-deps.sh
+```
+
+The macOS libmpv has no Cocoa code, because that code needs Vulkan. Thus the macOS build decodes the video in software.
 
 Then build:
 
@@ -60,6 +68,8 @@ cd build && ./channels-switch
 ```
 
 Run the app from the build folder. It reads its resources from `./resources`.
+
+CMake uses the libmpv in `build-deps/macos-<arch>` when it exists. Without it, CMake uses the libmpv of Homebrew (`brew install mpv`) and shows a warning. The FFmpeg of Homebrew does not have the patches, so the captions of some channels show as broken text.
 
 If the display of the Mac is asleep, the app stops at start. GLFW finds no monitor and Borealis does not check for this. Wake the display first.
 
@@ -106,7 +116,7 @@ The Linux build is an AppImage. It also runs on the Steam Deck. The build runs i
 2. Build FFmpeg, libplacebo and libmpv. FFmpeg gets the patches in `patches/ffmpeg`, the same as in the Switch build. The build takes some minutes. The result goes to `build-deps/linux-<arch>`.
 
    ```sh
-   docker run --rm -v "$PWD":/src -w /src channels-switch-linux scripts/build-linux-deps.sh
+   docker run --rm -v "$PWD":/src -w /src channels-switch-linux scripts/build-desktop-deps.sh
    ```
 
 3. Build the app and the AppImage:
@@ -162,6 +172,7 @@ The app saves the server in a JSON file:
   "server_name": "Living Room",
   "theme": "purple",
   "guide_filter": "hd",
+  "caption_style": "outline",
   "log_file": "sdmc:/config/channels-switch/channels-switch.log"
 }
 ```
@@ -172,7 +183,6 @@ The theme is `purple` (the default), `dark`, `light` or `system`. With `system`,
 
 On macOS, the `-s <url>` argument and the `CHANNELS_SWITCH_SERVER` environment variable replace the saved server for one run. They do not change the file.
 
-  "caption_style": "outline",
 Other arguments:
 
 | Argument | Function |
@@ -284,6 +294,8 @@ In the player:
 
 The progress bar of a recording shows the commercial breaks in yellow. The player skips a break when playback goes into it. To watch a break, seek into it, or set "Commercial Skip" to Off in the options. With "Commercial Skip" off, a prompt shows for 10 seconds when a break starts. Press X to skip the break.
 
+The caption style is "Outline" (white text with a black outline, the default) or "Background" (white text on a black box for each line, as on a TV). The app keeps the style in `caption_style` (`outline` or `background`).
+
 The captions use the Noto Sans Mono font. The font is in `resources/captions`, and its license (SIL Open Font License 1.1) is in `resources/licenses`.
 
 The player saves the watch position of a recording to the server each 10 seconds, and when it closes. When less than 2 minutes remain, it marks the recording as watched. Thus the other Channels apps continue at the same position. "Mark Unwatched" also sets the position to the start.
@@ -293,8 +305,6 @@ Before a delete, the app asks for confirmation. Cancel has the focus. A deleted 
 ## Builds and releases
 
 GitHub Actions builds the app with `.github/workflows/build.yml`:
-
-The caption style is "Outline" (white text with a black outline, the default) or "Background" (white text on a black box for each line, as on a TV). The app keeps the style in `caption_style` (`outline` or `background`).
 
 - Each push and pull request runs the tests of the client library, builds the Switch NRO and builds the Linux AppImage. The NRO, the zip and the AppImage are artifacts of the run.
 - A tag `v<version>` also makes a GitHub release with `channels-switch.nro`, `channels-switch.zip` and `channels-switch-x86_64.AppImage`.
